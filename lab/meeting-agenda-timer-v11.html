@@ -1,22 +1,73 @@
 
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Meeting Agenda Timer</title>
   <style>
-    :root {
+    /* --- Material Design 3 Color Tokens & Themes --- */
+    :root[data-theme="dark"] {
       --bg-color: #121316;
+      --surface-variant: #17191e;
       --card-bg: #1c1e24;
       --card-active: #222733;
+      --input-bg: #121316;
+      --btn-bg: #2b303c;
+      --btn-hover: #3b4252;
       --text-main: #f0f2f5;
       --text-sub: #9ca3af;
+      --primary: #2563eb;
+      --primary-border: #3b82f6;
       --bar-normal: #10b981;
       --bar-remind: #f59e0b;
       --bar-over: #ef4444;
       --bar-overall: #3b82f6;
       --border-color: #2e333d;
+      --shadow: 0 1px 3px rgba(0,0,0,0.4);
+    }
+
+    :root[data-theme="material"] {
+      --bg-color: #f8f9fa;
+      --surface-variant: #eef2f6;
+      --card-bg: #ffffff;
+      --card-active: #e8f0fe;
+      --input-bg: #f1f5f9;
+      --btn-bg: #f1f5f9;
+      --btn-hover: #e2e8f0;
+      --text-main: #1e293b;
+      --text-sub: #64748b;
+      --primary: #1a73e8;
+      --primary-border: #1a73e8;
+      --bar-normal: #188038;
+      --bar-remind: #e37400;
+      --bar-over: #d93025;
+      --bar-overall: #1a73e8;
+      --border-color: #dadce0;
+      --shadow: 0 1px 2px rgba(60,64,67,0.12), 0 1px 3px 1px rgba(60,64,67,0.08);
+    }
+
+    :root[data-theme="earth"] {
+      --bg-color: #f4f1ea;
+      --surface-variant: #eae5d9;
+      --card-bg: #fcfbf7;
+      --card-active: #e9efe6;
+      --input-bg: #f2eee4;
+      --btn-bg: #e6e0d2;
+      --btn-hover: #d8d0be;
+      --text-main: #2c3329;
+      --text-sub: #636b5e;
+      --primary: #2e5a44;
+      --primary-border: #2e5a44;
+      --bar-normal: #3a7d5c;
+      --bar-remind: #c97a2e;
+      --bar-over: #b83b3b;
+      --bar-overall: #2e5a44;
+      --border-color: #d5cdbc;
+      --shadow: 0 2px 4px rgba(44,51,41,0.06);
+    }
+
+    :root {
       --font-mono: "Consolas", "Courier New", monospace;
     }
 
@@ -32,6 +83,7 @@
       user-select: none;
       -webkit-user-select: none;
       -webkit-touch-callout: none;
+      transition: background-color 0.2s ease, color 0.2s ease;
     }
 
     header {
@@ -43,46 +95,75 @@
     .header-top {
       display: flex;
       justify-content: space-between;
-      align-items: baseline;
+      align-items: center;
       margin-bottom: 6px;
+      gap: 4px;
     }
 
     .title-area {
       display: flex;
       align-items: baseline;
-      gap: 6px;
+      gap: 5px;
     }
 
     h1 {
       font-size: 13px;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.06em;
       text-transform: uppercase;
       color: var(--text-sub);
+      font-weight: 700;
     }
 
     .copyright {
-      font-size: 10px;
-      color: #6b7280;
+      font-size: 9px;
+      color: var(--text-sub);
+      opacity: 0.75;
       font-family: var(--font-mono);
-      font-weight: 500;
     }
 
-    .key-guide {
+    .top-right-tools {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .theme-select {
+      background: var(--surface-variant);
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
       font-size: 10px;
-      color: #6b7280;
-      font-family: var(--font-mono);
+      padding: 2px 4px;
+      border-radius: 6px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .btn-help {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      padding: 0;
+      font-size: 11px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--btn-bg);
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
     }
 
     /* Overall Meeting Tracker */
     .overall-tracker {
-      background: #17191e;
+      background: var(--surface-variant);
       border: 1px solid var(--border-color);
-      border-radius: 6px;
+      border-radius: 10px;
       padding: 8px 10px;
       margin-bottom: 8px;
       display: flex;
       flex-direction: column;
       gap: 6px;
+      box-shadow: var(--shadow);
     }
 
     .limit-control-row {
@@ -100,7 +181,7 @@
     .limit-slider-wrap input[type=range] {
       width: 90px;
       height: 4px;
-      accent-color: #3b82f6;
+      accent-color: var(--primary);
       cursor: pointer;
     }
 
@@ -130,8 +211,8 @@
       top: -2px;
       bottom: -2px;
       width: 2px;
-      background: #ef4444;
-      box-shadow: 0 0 5px rgba(239, 68, 68, 0.8);
+      background: var(--bar-over);
+      box-shadow: 0 0 5px rgba(239, 68, 68, 0.7);
       z-index: 10;
       display: none;
     }
@@ -144,7 +225,7 @@
       transform: translateX(-50%);
       font-size: 8px;
       font-family: var(--font-mono);
-      color: #ef4444;
+      color: var(--bar-over);
       font-weight: 700;
     }
 
@@ -159,9 +240,9 @@
     .lang-switch-group {
       display: inline-flex;
       border: 1px solid var(--border-color);
-      border-radius: 4px;
+      border-radius: 6px;
       overflow: hidden;
-      background: #121316;
+      background: var(--input-bg);
     }
 
     .lang-btn {
@@ -173,11 +254,10 @@
       font-weight: 700;
       cursor: pointer;
       border-radius: 0;
-      transition: all 0.15s ease;
     }
 
     .lang-btn.active {
-      background: #2563eb;
+      background: var(--primary);
       color: #ffffff;
     }
 
@@ -185,9 +265,9 @@
       display: inline-flex;
       align-items: center;
       gap: 3px;
-      background: #17191e;
+      background: var(--surface-variant);
       border: 1px solid var(--border-color);
-      border-radius: 4px;
+      border-radius: 6px;
       padding: 2px 5px;
       font-size: 10px;
       color: var(--text-sub);
@@ -195,11 +275,11 @@
     .mini-control input[type=range] {
       width: 38px;
       height: 3px;
-      accent-color: #3b82f6;
+      accent-color: var(--primary);
       cursor: pointer;
     }
     .mini-control.duration-ctrl input[type=range] {
-      accent-color: #f59e0b;
+      accent-color: var(--bar-remind);
     }
     .mini-control span.val {
       font-family: var(--font-mono);
@@ -213,21 +293,21 @@
       display: flex;
       gap: 5px;
       align-items: center;
-      background: #17191e;
+      background: var(--surface-variant);
       padding: 5px 8px;
-      border-radius: 4px;
+      border-radius: 8px;
       border: 1px solid var(--border-color);
       width: 100%;
       margin-top: 4px;
     }
 
-    select {
-      background: #121316;
+    .tts-settings select {
+      background: var(--input-bg);
       color: var(--text-main);
       border: 1px solid var(--border-color);
       font-size: 11px;
       padding: 2px 4px;
-      border-radius: 3px;
+      border-radius: 4px;
       flex: 1;
       max-width: 220px;
       outline: none;
@@ -236,21 +316,21 @@
     button {
       cursor: pointer;
       border: 1px solid var(--border-color);
-      background: #2b303c;
+      background: var(--btn-bg);
       color: var(--text-main);
       padding: 4px 8px;
       font-size: 11px;
-      border-radius: 4px;
+      font-weight: 500;
+      border-radius: 6px;
       transition: all 0.15s ease;
       touch-action: manipulation;
     }
-    button:hover { background: #3b4252; }
+    button:hover { background: var(--btn-hover); }
     button:active { transform: translateY(1px); }
-    button.primary { background: #2563eb; border-color: #3b82f6; }
-    button.primary:hover { background: #1d4ed8; }
-    button.danger { background: #b91c1c; border-color: #ef4444; }
-    button.success { background: #059669; border-color: #10b981; }
-    button.success:hover { background: #047857; }
+    button.primary { background: var(--primary); border-color: var(--primary-border); color: #ffffff; }
+    button.primary:hover { filter: brightness(1.1); }
+    button.danger { background: var(--bar-over); border-color: var(--bar-over); color: #ffffff; }
+    button.success { background: var(--bar-normal); border-color: var(--bar-normal); color: #ffffff; }
 
     .tts-toggle {
       display: flex;
@@ -270,32 +350,49 @@
     .timer-card {
       background: var(--card-bg);
       border: 1px solid var(--border-color);
-      border-radius: 6px;
+      border-radius: 12px;
       padding: 8px 10px;
       display: flex;
       flex-direction: column;
       gap: 6px;
-      transition: border-color 0.2s, box-shadow 0.2s;
+      box-shadow: var(--shadow);
+      transition: border-color 0.2s, box-shadow 0.2s, transform 0.15s;
     }
 
     .timer-card.active {
       background: var(--card-active);
-      border-color: #3b82f6;
-      box-shadow: 0 0 0 1px #3b82f6;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 1px var(--primary), var(--shadow);
+    }
+
+    .timer-card.drag-over {
+      border-top: 3px solid var(--primary);
     }
 
     .card-row-top {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 6px;
+      gap: 4px;
     }
 
     .speaker-meta {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
+      min-width: 0;
+      flex: 1;
     }
+
+    .drag-handle {
+      cursor: grab;
+      color: var(--text-sub);
+      font-size: 13px;
+      padding: 0 2px;
+      line-height: 1;
+      opacity: 0.7;
+    }
+    .drag-handle:active { cursor: grabbing; opacity: 1; }
 
     .speaker-name {
       font-size: 13px;
@@ -304,30 +401,46 @@
       border: none;
       border-bottom: 1px dashed var(--border-color);
       color: var(--text-main);
-      width: 110px;
+      width: 105px;
       padding: 1px 3px;
       user-select: text;
       -webkit-user-select: text;
     }
     .speaker-name:focus {
       outline: none;
-      border-bottom: 1px solid #3b82f6;
-      background: #121316;
+      border-bottom: 1px solid var(--primary);
+      background: var(--input-bg);
     }
 
     .trimmed-badge {
       font-size: 9px;
-      background: rgba(239, 68, 68, 0.2);
-      color: #f87171;
-      border: 1px solid rgba(239, 68, 68, 0.4);
+      background: rgba(239, 68, 68, 0.15);
+      color: var(--bar-over);
+      border: 1px solid rgba(239, 68, 68, 0.35);
       padding: 1px 4px;
-      border-radius: 3px;
+      border-radius: 4px;
       font-family: var(--font-mono);
       font-weight: 600;
       display: none;
     }
 
-    /* --- Industrial CASIO Stepper (Robust Mobile-Safe Design) --- */
+    .card-top-actions {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .btn-move {
+      background: transparent;
+      border: none;
+      color: var(--text-sub);
+      font-size: 10px;
+      padding: 2px 4px;
+      opacity: 0.75;
+    }
+    .btn-move:hover { opacity: 1; color: var(--primary); background: var(--surface-variant); }
+
+    /* Industrial CASIO Stepper */
     .steppers-panel {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -336,10 +449,10 @@
     }
 
     .stepper-box {
-      background: #14161a;
-      border: 1px solid #282c35;
-      border-radius: 4px;
-      padding: 3px 4px;
+      background: var(--surface-variant);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 3px 5px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -360,8 +473,8 @@
     }
 
     .btn-step {
-      background: #252932;
-      border: 1px solid #323846;
+      background: var(--btn-bg);
+      border: 1px solid var(--border-color);
       color: var(--text-main);
       width: 24px;
       height: 24px;
@@ -371,14 +484,14 @@
       justify-content: center;
       font-size: 13px;
       font-weight: 700;
-      border-radius: 3px;
+      border-radius: 6px;
       user-select: none;
       -webkit-user-select: none;
       touch-action: none;
       -webkit-touch-callout: none;
     }
     .btn-step:active {
-      background: #3b82f6;
+      background: var(--primary);
       color: #fff;
     }
 
@@ -392,21 +505,21 @@
       font-family: var(--font-mono);
       font-size: 12px;
       font-weight: 700;
-      color: #10b981;
+      color: var(--bar-normal);
       cursor: pointer;
       display: inline-block;
       width: 100%;
     }
     .alert-stepper .stepper-val {
-      color: #f59e0b;
+      color: var(--bar-remind);
     }
 
     .stepper-input {
       position: absolute;
       inset: -2px -4px;
-      background: #0f1115;
-      border: 1px solid #3b82f6;
-      border-radius: 3px;
+      background: var(--input-bg);
+      border: 1px solid var(--primary);
+      border-radius: 4px;
       color: var(--text-main);
       font-family: var(--font-mono);
       font-size: 11px;
@@ -442,9 +555,9 @@
     .bar-container {
       width: 100%;
       height: 12px;
-      background: #121316;
-      border-radius: 3px;
-      border: 1px solid #232730;
+      background: var(--input-bg);
+      border-radius: 6px;
+      border: 1px solid var(--border-color);
       overflow: hidden;
     }
 
@@ -453,7 +566,7 @@
       width: 100%;
       background: var(--bar-normal);
       transition: width 0.25s linear, background-color 0.3s ease;
-      border-radius: 2px;
+      border-radius: 4px;
     }
 
     .bar-fill.remind { background: var(--bar-remind); }
@@ -464,18 +577,18 @@
     .btn-del {
       background: transparent;
       border: none;
-      color: #6b7280;
+      color: var(--text-sub);
       font-size: 14px;
       padding: 1px 4px;
     }
-    .btn-del:hover { color: #ef4444; }
+    .btn-del:hover { color: var(--bar-over); background: transparent; }
 
     /* Summary Log Section */
     .log-panel {
       margin-top: 12px;
-      background: #17191e;
+      background: var(--surface-variant);
       border: 1px solid var(--border-color);
-      border-radius: 6px;
+      border-radius: 10px;
       padding: 8px 10px;
       display: none;
       flex-direction: column;
@@ -499,12 +612,12 @@
     .log-content {
       font-family: var(--font-mono);
       font-size: 10px;
-      color: #cbd5e1;
+      color: var(--text-main);
       white-space: pre-wrap;
-      background: #121316;
+      background: var(--input-bg);
       padding: 6px;
-      border-radius: 4px;
-      border: 1px solid #232730;
+      border-radius: 6px;
+      border: 1px solid var(--border-color);
       line-height: 1.4;
       user-select: text;
       -webkit-user-select: text;
@@ -519,7 +632,14 @@
         <h1>Meeting Timer</h1>
         <span class="copyright">(c)K.Igeta</span>
       </div>
-      <div class="key-guide">[Space] Pause/Play | [Enter] Next</div>
+      <div class="top-right-tools">
+        <select id="themeSelect" class="theme-select" onchange="setTheme(this.value)" title="Select UI Theme">
+          <option value="dark">Dark Slate</option>
+          <option value="material">Material Light</option>
+          <option value="earth">Earth Clay</option>
+        </select>
+        <button class="btn-help" onclick="openHelpWindow()" title="Open User Guide">?</button>
+      </div>
     </div>
 
     <!-- Overall Meeting Tracker -->
@@ -576,9 +696,9 @@
     <!-- Voice Settings -->
     <div class="tts-settings">
       <label class="tts-toggle">
-        <input type="checkbox" id="ttsToggle" checked> Voice:
+        <input type="checkbox" id="ttsToggle" checked onchange="saveSettings()"> Voice:
       </label>
-      <select id="voiceSelect"></select>
+      <select id="voiceSelect" onchange="saveSettings()"></select>
       <button onclick="testVoice()">Test</button>
     </div>
   </header>
@@ -595,6 +715,40 @@
   </div>
 
   <script>
+    const STORAGE_KEY = 'kaz_meeting_timer_v2';
+
+    // --- 0. Theme & Persistent Storage ---
+    let currentTheme = 'dark';
+
+    function setTheme(theme) {
+      currentTheme = theme;
+      document.documentElement.setAttribute('data-theme', theme);
+      document.getElementById('themeSelect').value = theme;
+      saveSettings();
+    }
+
+    function saveSettings() {
+      try {
+        const data = {
+          timers: timers.map(t => ({
+            id: t.id,
+            name: t.name,
+            baseTotalSec: t.baseTotalSec,
+            remindSec: t.remindSec
+          })),
+          meetingLimitSec: meetingLimitSec,
+          lang: currentLang,
+          theme: currentTheme,
+          tts: document.getElementById('ttsToggle').checked,
+          currentVolume: currentVolume,
+          beepDurationMultiplier: beepDurationMultiplier
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      } catch (e) {
+        // Ignore storage errors in restricted environments
+      }
+    }
+
     // --- 1. Authentic CASIO Piezo Audio Engine ---
     let audioCtx = null;
     let masterGainNode = null;
@@ -628,11 +782,13 @@
       if (masterGainNode) {
         masterGainNode.gain.setValueAtTime(currentVolume, audioCtx.currentTime);
       }
+      saveSettings();
     }
 
     function updateBeepDuration(val) {
       beepDurationMultiplier = parseFloat(val);
       document.getElementById('durVal').textContent = `${beepDurationMultiplier}x`;
+      saveSettings();
     }
 
     async function playCasioTone(bursts) {
@@ -677,12 +833,7 @@
       const sets = Math.max(1, Math.round(beepDurationMultiplier));
       const bursts = [];
       for (let s = 0; s < sets; s++) {
-        bursts.push({
-          count: 2,
-          on: 0.040,
-          off: 0.035,
-          gap: s === sets - 1 ? 0.0 : 0.100
-        });
+        bursts.push({ count: 2, on: 0.040, off: 0.035, gap: s === sets - 1 ? 0.0 : 0.100 });
       }
       await playCasioTone(bursts);
     }
@@ -691,12 +842,7 @@
       const sets = Math.max(1, Math.round(2 * beepDurationMultiplier));
       const bursts = [];
       for (let s = 0; s < sets; s++) {
-        bursts.push({
-          count: 4,
-          on: 0.028,
-          off: 0.025,
-          gap: s === sets - 1 ? 0.0 : 0.120
-        });
+        bursts.push({ count: 4, on: 0.028, off: 0.025, gap: s === sets - 1 ? 0.0 : 0.120 });
       }
       await playCasioTone(bursts);
     }
@@ -715,9 +861,7 @@
         try {
           wakeLock = await navigator.wakeLock.request('screen');
           wakeLock.addEventListener('release', () => { wakeLock = null; });
-        } catch (err) {
-          console.warn('Wake Lock request failed:', err);
-        }
+        } catch (err) {}
       }
     }
 
@@ -737,6 +881,7 @@
       document.getElementById('langJ').classList.toggle('active', lang === 'ja');
       document.getElementById('langE').classList.toggle('active', lang === 'en');
       autoSelectVoiceForLang(lang);
+      saveSettings();
     }
 
     function autoSelectVoiceForLang(lang) {
@@ -815,7 +960,7 @@
       speakText('音声通知のテストです。残り2分です。', 'Voice notification test. 2 minutes remaining.');
     }
 
-    // --- 4. State Management (Defaults: 10m Dur / 2m Alert) ---
+    // --- 4. State Management ---
     let timers = [];
     let meetingLimitSec = 30 * 60;
 
@@ -823,9 +968,10 @@
       meetingLimitSec = parseInt(minutes, 10) * 60;
       document.getElementById('meetingLimitLabel').textContent = `${minutes}m`;
       updateOverallProgress();
+      saveSettings();
     }
 
-    function addTimer(name = '', minutes = 10, remind = 2) {
+    function addTimer(name = '', minutes = 10, remind = 2, skipSave = false) {
       const id = Date.now() + Math.random().toString(36).substr(2, 4);
       timers.push({
         id,
@@ -844,12 +990,34 @@
       render();
       updateOverallProgress();
       hideLogPanel();
+      if (!skipSave) saveSettings();
     }
 
     function removeTimer(id) {
       timers = timers.filter(t => t.id !== id);
       render();
       updateOverallProgress();
+      saveSettings();
+    }
+
+    function moveTimer(index, direction) {
+      const targetIndex = index + direction;
+      if (targetIndex < 0 || targetIndex >= timers.length) return;
+      const temp = timers[index];
+      timers[index] = timers[targetIndex];
+      timers[targetIndex] = temp;
+      render();
+      updateOverallProgress();
+      saveSettings();
+    }
+
+    function reorderTimers(fromIndex, toIndex) {
+      if (fromIndex === toIndex || fromIndex < 0 || toIndex < 0) return;
+      const [moved] = timers.splice(fromIndex, 1);
+      timers.splice(toIndex, 0, moved);
+      render();
+      updateOverallProgress();
+      saveSettings();
     }
 
     function toggleTimer(id) {
@@ -889,10 +1057,7 @@
       const nextIndex = slotIndex + 1;
       if (nextIndex < timers.length) {
         timers[nextIndex].running = true;
-        speakText(
-          `${timers[nextIndex].name}さん、開始します`,
-          `Starting ${timers[nextIndex].name}`
-        );
+        speakText(`${timers[nextIndex].name}さん、開始します`, `Starting ${timers[nextIndex].name}`);
       } else {
         checkAndReleaseWakeLock();
         speakText('すべての発表枠が終了しました', 'All sessions completed.');
@@ -907,11 +1072,8 @@
       const currentIndex = timers.findIndex(t => t.running);
       if (currentIndex === -1) {
         const firstPending = timers.findIndex(t => !t.completed);
-        if (firstPending !== -1) {
-          toggleTimer(timers[firstPending].id);
-        } else {
-          toggleTimer(timers[0].id);
-        }
+        if (firstPending !== -1) toggleTimer(timers[firstPending].id);
+        else toggleTimer(timers[0].id);
       } else {
         advanceSlot(currentIndex);
       }
@@ -985,6 +1147,7 @@
       }
       render();
       updateOverallProgress();
+      saveSettings();
     }
 
     function formatTime(sec) {
@@ -1053,13 +1216,9 @@
 
         const diff = actual - plan;
         let diffStr = '';
-        if (diff > 0) {
-          diffStr = `(Over: +${formatTime(diff)})`;
-        } else if (diff < 0) {
-          diffStr = `(Saved: ${formatTime(Math.abs(diff))})`;
-        } else {
-          diffStr = `(Exact)`;
-        }
+        if (diff > 0) diffStr = `(Over: +${formatTime(diff)})`;
+        else if (diff < 0) diffStr = `(Saved: ${formatTime(Math.abs(diff))})`;
+        else diffStr = `(Exact)`;
 
         lines.push(`• ${t.name}: Plan ${formatTime(plan)} -> Actual ${formatTime(actual)} ${diffStr}`);
       });
@@ -1087,11 +1246,12 @@
       });
     }
 
-    // --- 7. Pop-out Window Management ---
+    // --- 7. Pop-out & Standalone Help Window ---
     function openMiniWindow() {
       const state = {
         timers: JSON.parse(JSON.stringify(timers)),
         lang: currentLang,
+        theme: currentTheme,
         tts: document.getElementById('ttsToggle').checked,
         voiceIndex: document.getElementById('voiceSelect').value,
         meetingLimitSec: meetingLimitSec,
@@ -1115,6 +1275,58 @@
       );
     }
 
+    function openHelpWindow() {
+      const helpHtml = `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Meeting Timer - User Guide</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f8f9fa; color: #1e293b; padding: 20px; line-height: 1.5; max-width: 560px; margin: 0 auto; }
+    h1 { font-size: 18px; color: #1a73e8; border-bottom: 2px solid #dadce0; padding-bottom: 8px; margin-bottom: 14px; }
+    h2 { font-size: 14px; margin-top: 16px; margin-bottom: 6px; color: #0f172a; }
+    .card { background: #fff; border: 1px solid #dadce0; border-radius: 8px; padding: 12px; margin-bottom: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+    ul { padding-left: 18px; font-size: 13px; }
+    li { margin-bottom: 4px; }
+    code { background: #eef2f6; padding: 2px 5px; border-radius: 4px; font-family: monospace; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <h1>Meeting Agenda Timer — User Guide</h1>
+  <div class="card">
+    <h2>1. Quick Start</h2>
+    <ul>
+      <li><b>Meeting Limit:</b> Set the total available time for the meeting using the top slider.</li>
+      <li><b>Add & Reorder Slots:</b> Click <code>+ Add Slot</code> to add presenters. Use <code>⋮⋮</code> drag-and-drop (PC) or <code>↑</code> / <code>↓</code> buttons (Mobile) to reorder.</li>
+      <li><b>Adjust Duration (DUR) & Alert:</b> Tap <code>−</code> / <code>+</code> for 1-minute steps. <b>Press and hold</b> for continuous CASIO-style fast adjustment, or tap the number directly to type.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>2. Smart Time Balancing</h2>
+    <ul>
+      <li><b>Time Saved Bonus:</b> If a presenter finishes early and you click <code>Next ⏭</code>, the unused time is automatically added as a bonus to the final slot.</li>
+      <li><b>Overrun Auto-Trim:</b> If a presenter runs overtime and threatens the <i>Meeting Limit</i>, the system automatically trims remaining unstarted slots equally to keep the meeting on schedule.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>3. Sound & Keyboard Shortcuts</h2>
+    <ul>
+      <li><b>CASIO Beep & Voice:</b> Click <code>♪ Beep</code> or <code>Test</code> to verify sound and unlock browser audio. Toggle <code>J</code> / <code>E</code> for Japanese or English voice announcements.</li>
+      <li><b>Keyboard (PC):</b> <code>Space</code> = Start/Pause | <code>Enter</code> = Next Presenter | <code>Esc</code> = Stop All.</li>
+      <li><b>Meeting Log:</b> Click <code>🏁 Finish</code> or <code>Done ✓</code> on the last slot to generate a summary of Plan vs. Actual times with a <code>Copy</code> button.</li>
+    </ul>
+  </div>
+</body>
+</html>`;
+      const helpWin = window.open('', 'TimerHelpGuide', 'width=480,height=600,menubar=no,toolbar=no,scrollbars=yes,resizable=yes');
+      if (helpWin) {
+        helpWin.document.open();
+        helpWin.document.write(helpHtml);
+        helpWin.document.close();
+      }
+    }
+
     // Keyboard Shortcuts
     window.addEventListener('keydown', (e) => {
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
@@ -1122,11 +1334,8 @@
       if (e.code === 'Space') {
         e.preventDefault();
         const activeTimer = timers.find(t => t.running);
-        if (activeTimer) {
-          toggleTimer(activeTimer.id);
-        } else if (timers.length > 0) {
-          toggleTimer(timers[0].id);
-        }
+        if (activeTimer) toggleTimer(activeTimer.id);
+        else if (timers.length > 0) toggleTimer(timers[0].id);
       } else if (e.code === 'Enter') {
         e.preventDefault();
         nextTimer();
@@ -1206,11 +1415,8 @@
         t.actualSpentSec = (t.totalSec - t.remainSec);
         needsRender = true;
 
-        if (t.remainSec < 0) {
-          hasRunningOverrun = true;
-        }
+        if (t.remainSec < 0) hasRunningOverrun = true;
 
-        // Sequential Reminder trigger
         if (t.remindSec > 0 && t.remainSec <= t.remindSec && !t.reminded && t.remainSec > 0) {
           t.reminded = true;
           await soundRemind();
@@ -1221,7 +1427,6 @@
           );
         }
 
-        // Sequential Alarm trigger
         if (t.remainSec === 0 && !t.alarmed) {
           t.alarmed = true;
           await soundAlarm();
@@ -1232,9 +1437,7 @@
         }
       });
 
-      if (hasRunningOverrun) {
-        balanceOverrunAcrossRemaining();
-      }
+      if (hasRunningOverrun) balanceOverrunAcrossRemaining();
 
       if (needsRender) {
         renderDisplayOnly();
@@ -1244,7 +1447,7 @@
 
     setInterval(tick, 1000);
 
-    // --- 9. DOM Renderers & Bulletproof Stepper Engine ---
+    // --- 9. DOM Renderers & Stepper Engine ---
     function renderDisplayOnly() {
       timers.forEach(t => {
         const card = document.getElementById(`card-${t.id}`);
@@ -1255,11 +1458,8 @@
         const badgeElem = card.querySelector('.trimmed-badge');
 
         timeElem.textContent = formatTime(t.remainSec);
-        if (t.remainSec < 0) {
-          timeElem.classList.add('over');
-        } else {
-          timeElem.classList.remove('over');
-        }
+        if (t.remainSec < 0) timeElem.classList.add('over');
+        else timeElem.classList.remove('over');
 
         if (t.trimmedSec > 0) {
           badgeElem.style.display = 'inline-block';
@@ -1273,16 +1473,14 @@
 
         barElem.classList.remove('remind', 'over');
         if (t.remainSec <= 0) {
-          barClass = 'over';
           barElem.classList.add('over');
           barElem.style.width = '100%';
         } else if (t.remindSec > 0 && t.remainSec <= t.remindSec) {
-          barClass = 'remind';
+          barElem.classList.add('remind');
         }
       });
     }
 
-    // Bulletproof Stepper: Stops reliably on ANY pointer release or touch drop
     function wireStepperButton(btn, timerId, type, delta) {
       let pressTimeout = null;
       let repeatInterval = null;
@@ -1314,7 +1512,6 @@
         repeatInterval = null;
         safetyCount = 0;
 
-        // Cleanup global window listeners
         window.removeEventListener('pointerup', stopRepeat);
         window.removeEventListener('pointercancel', stopRepeat);
         window.removeEventListener('touchend', stopRepeat);
@@ -1323,29 +1520,23 @@
 
       btn.addEventListener('pointerdown', (e) => {
         e.preventDefault();
-        stopRepeat(); // Ensure any previous dangling state is cleared
-        step(); // Immediate single step on touch
+        stopRepeat();
+        step();
 
-        // Listen globally on window so lifting finger ANYWHERE stops repeat
         window.addEventListener('pointerup', stopRepeat, { once: true });
         window.addEventListener('pointercancel', stopRepeat, { once: true });
         window.addEventListener('touchend', stopRepeat, { once: true });
         window.addEventListener('touchcancel', stopRepeat, { once: true });
 
-        // Wait 400ms before starting continuous fire
         pressTimeout = setTimeout(() => {
           repeatInterval = setInterval(() => {
             step();
             safetyCount++;
-            // Hard safety cutoff after 40 steps to prevent infinite runaway
-            if (safetyCount > 40) {
-              stopRepeat();
-            }
+            if (safetyCount > 40) stopRepeat();
           }, 90);
         }, 400);
       });
 
-      // Block iOS context menu
       btn.addEventListener('contextmenu', (e) => e.preventDefault());
     }
 
@@ -1366,11 +1557,8 @@
       function commit() {
         const m = parseInt(input.value, 10);
         if (!isNaN(m)) {
-          if (type === 'dur') {
-            updateConfig(timerId, 'minutes', Math.max(1, Math.min(180, m)));
-          } else {
-            updateConfig(timerId, 'remind', Math.max(0, Math.min(60, m)));
-          }
+          if (type === 'dur') updateConfig(timerId, 'minutes', Math.max(1, Math.min(180, m)));
+          else updateConfig(timerId, 'remind', Math.max(0, Math.min(60, m)));
         }
         input.style.display = 'none';
       }
@@ -1382,6 +1570,8 @@
       input.addEventListener('blur', commit);
     }
 
+    let dragSrcIndex = null;
+
     function render() {
       const container = document.getElementById('timerList');
       container.innerHTML = '';
@@ -1390,6 +1580,32 @@
         const card = document.createElement('div');
         card.className = `timer-card ${t.running ? 'active' : ''}`;
         card.id = `card-${t.id}`;
+        card.setAttribute('draggable', 'true');
+
+        // HTML5 Drag & Drop Reordering for PC
+        card.addEventListener('dragstart', (e) => {
+          if (e.target.tagName === 'INPUT' || e.target.tagName === 'BUTTON') {
+            e.preventDefault();
+            return;
+          }
+          dragSrcIndex = index;
+          e.dataTransfer.effectAllowed = 'move';
+        });
+        card.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          card.classList.add('drag-over');
+        });
+        card.addEventListener('dragleave', () => {
+          card.classList.remove('drag-over');
+        });
+        card.addEventListener('drop', (e) => {
+          e.preventDefault();
+          card.classList.remove('drag-over');
+          if (dragSrcIndex !== null && dragSrcIndex !== index) {
+            reorderTimers(dragSrcIndex, index);
+          }
+          dragSrcIndex = null;
+        });
 
         const isOver = t.remainSec < 0;
         let barClass = '';
@@ -1409,16 +1625,21 @@
         card.innerHTML = `
           <div class="card-row-top">
             <div class="speaker-meta">
+              <span class="drag-handle" title="Drag to reorder">⋮⋮</span>
               <input type="text" class="speaker-name" value="${t.name}" 
                      onchange="updateConfig('${t.id}', 'name', this.value)">
               <span class="trimmed-badge" style="display:${t.trimmedSec > 0 ? 'inline-block' : 'none'};">
                 -${formatTime(t.trimmedSec)} trim
               </span>
             </div>
-            <button class="btn-del" onclick="removeTimer('${t.id}')">×</button>
+            <div class="card-top-actions">
+              <button class="btn-move" onclick="moveTimer(${index}, -1)" title="Move Up" ${index === 0 ? 'disabled style="opacity:0.25"' : ''}>↑</button>
+              <button class="btn-move" onclick="moveTimer(${index}, 1)" title="Move Down" ${isLast ? 'disabled style="opacity:0.25"' : ''}>↓</button>
+              <button class="btn-del" onclick="removeTimer('${t.id}')">×</button>
+            </div>
           </div>
 
-          <!-- Industrial CASIO Stepper (Robust Mobile-Safe Design) -->
+          <!-- Industrial CASIO Stepper -->
           <div class="steppers-panel">
             <div class="stepper-box">
               <span class="stepper-label">Dur</span>
@@ -1463,7 +1684,6 @@
         `;
         container.appendChild(card);
 
-        // Attach safe stepper handlers
         wireStepperButton(card.querySelector(`#btn-dur-minus-${t.id}`), t.id, 'dur', -1);
         wireStepperButton(card.querySelector(`#btn-dur-plus-${t.id}`), t.id, 'dur', 1);
         wireInlineInput(card.querySelector(`#wrap-dur-${t.id}`), t.id, 'dur');
@@ -1476,12 +1696,14 @@
 
     // --- 10. Initialization & State Restoration ---
     function init() {
+      // 1. Check Pop-out URL Hash first
       if (window.location.hash && window.location.hash.length > 1) {
         try {
           const rawState = decodeURIComponent(window.location.hash.substring(1));
           const state = JSON.parse(rawState);
 
           timers = state.timers || [];
+          if (state.theme) setTheme(state.theme);
           if (state.lang) setLanguage(state.lang);
           if (state.tts !== undefined) document.getElementById('ttsToggle').checked = state.tts;
           if (state.meetingLimitSec) {
@@ -1505,20 +1727,46 @@
 
           if (timers.some(t => t.running)) {
             requestWakeLock();
-            window.addEventListener('click', () => {
-              initAudio();
-            }, { once: true });
+            window.addEventListener('click', () => initAudio(), { once: true });
           }
           return;
-        } catch (e) {
-          console.error('Failed to restore pop-out state:', e);
-        }
+        } catch (e) {}
       }
 
-      // Default Template (10m Dur / 2m Alert across all slots)
-      addTimer('Speaker A', 10, 2);
-      addTimer('Speaker B', 10, 2);
-      addTimer('Q&A / Feedback', 10, 2);
+      // 2. Check LocalStorage for saved user preferences & slots
+      try {
+        const savedStr = localStorage.getItem(STORAGE_KEY);
+        if (savedStr) {
+          const saved = JSON.parse(savedStr);
+          if (saved.theme) setTheme(saved.theme);
+          if (saved.lang) setLanguage(saved.lang);
+          if (saved.tts !== undefined) document.getElementById('ttsToggle').checked = saved.tts;
+          if (saved.meetingLimitSec) {
+            meetingLimitSec = saved.meetingLimitSec;
+            document.getElementById('meetingLimitSlider').value = Math.round(meetingLimitSec / 60);
+            document.getElementById('meetingLimitLabel').textContent = `${Math.round(meetingLimitSec / 60)}m`;
+          }
+          if (saved.currentVolume !== undefined) {
+            updateMasterVolume(saved.currentVolume);
+            document.getElementById('volSlider').value = saved.currentVolume;
+          }
+          if (saved.beepDurationMultiplier !== undefined) {
+            updateBeepDuration(saved.beepDurationMultiplier);
+            document.getElementById('durSlider').value = saved.beepDurationMultiplier;
+          }
+          if (Array.isArray(saved.timers) && saved.timers.length > 0) {
+            saved.timers.forEach(item => {
+              addTimer(item.name, Math.round(item.baseTotalSec / 60), Math.round(item.remindSec / 60), true);
+            });
+            return;
+          }
+        }
+      } catch (e) {}
+
+      // 3. Fallback Default Template
+      addTimer('Speaker A', 10, 2, true);
+      addTimer('Speaker B', 10, 2, true);
+      addTimer('Q&A / Feedback', 10, 2, true);
       updateOverallProgress();
     }
 
