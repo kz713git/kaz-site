@@ -17,6 +17,10 @@
       --accent: #1f5c49;
       --accent-soft: rgba(31, 92, 73, 0.08);
       --accent-glow: rgba(31, 92, 73, 0.2);
+      --pointer-x: 50;
+      --pointer-y: 50;
+      --card-glow-size: 120px;
+      --card-glow-halo-size: 220px;
       --star-active: #d97706;
       --tag-bg: #eaede6;
       --radius: 12px;
@@ -238,8 +242,9 @@
 
     /* Card */
     .card {
+      --card-border-color: var(--border);
       background: var(--surface);
-      border: 1px solid var(--border);
+      border: 1px solid transparent;
       border-radius: var(--radius);
       padding: 18px 20px;
       text-decoration: none;
@@ -247,10 +252,30 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
       position: relative;
+      isolation: isolate;
       box-shadow: var(--shadow-sm);
       min-height: 130px;
+      background:
+        linear-gradient(var(--surface), var(--surface)) padding-box,
+        var(--card-glow-effect),
+        var(--card-cyan-glow-effect),
+        linear-gradient(var(--card-border-color), var(--card-border-color)) border-box;
+      --card-glow-effect: radial-gradient(50% 50% at center,
+        rgba(255, 255, 255, 0.95),
+        rgba(31, 92, 73, 0.65) 28%,
+        transparent 72%)
+        calc((var(--pointer-x) * 1px) - (var(--card-glow-size) / 2))
+        calc((var(--pointer-y) * 1px) - (var(--card-glow-size) / 2)) /
+        var(--card-glow-size) var(--card-glow-size) no-repeat fixed;
+      --card-cyan-glow-effect: radial-gradient(50% 50% at center,
+        rgba(100, 220, 255, 0.38),
+        rgba(100, 220, 255, 0.18) 35%,
+        transparent 72%)
+        calc((var(--pointer-x) * 1px) - (var(--card-glow-halo-size) / 2))
+        calc((var(--pointer-y) * 1px) - (var(--card-glow-halo-size) / 2)) /
+        var(--card-glow-halo-size) var(--card-glow-halo-size) no-repeat fixed;
     }
 
     .list-view .card {
@@ -262,8 +287,8 @@
     }
 
     .card:hover {
+      --card-border-color: var(--border-hover);
       transform: translateY(-2px);
-      border-color: var(--border-hover);
       box-shadow: var(--shadow-md);
     }
 
@@ -594,6 +619,14 @@
     const filterButtons = document.querySelectorAll(".filter-btn");
     const btnGrid = document.getElementById("btnGrid");
     const btnList = document.getElementById("btnList");
+
+    function syncPointer({ clientX, clientY }) {
+      document.documentElement.style.setProperty("--pointer-x", clientX.toFixed(2));
+      document.documentElement.style.setProperty("--pointer-y", clientY.toFixed(2));
+    }
+
+    window.addEventListener("pointermove", syncPointer, { passive: true });
+    syncPointer({ clientX: window.innerWidth / 2, clientY: window.innerHeight / 2 });
 
     function savePins() {
       localStorage.setItem(PIN_KEY, JSON.stringify([...pinnedIds]));
