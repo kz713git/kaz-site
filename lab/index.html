@@ -17,10 +17,8 @@
       --accent: #1f5c49;
       --accent-soft: rgba(31, 92, 73, 0.08);
       --accent-glow: rgba(31, 92, 73, 0.2);
-      --pointer-x: 50;
-      --pointer-y: 50;
-      --card-glow-size: 120px;
-      --card-glow-halo-size: 220px;
+      --card-glow-radius: 60px;
+      --card-glow-halo-radius: 110px;
       --star-active: #d97706;
       --tag-bg: #eaede6;
       --radius: 12px;
@@ -243,10 +241,11 @@
     /* Card */
     .card {
       --card-border-color: var(--border);
-      background: var(--surface);
-      border: 1px solid transparent;
+      --card-pointer-x: 50%;
+      --card-pointer-y: 50%;
+      border: 2px solid transparent;
       border-radius: var(--radius);
-      padding: 18px 20px;
+      padding: 17px 19px;
       text-decoration: none;
       color: inherit;
       display: flex;
@@ -259,35 +258,52 @@
       min-height: 130px;
       background:
         linear-gradient(var(--surface), var(--surface)) padding-box,
-        var(--card-glow-effect),
-        var(--card-cyan-glow-effect),
         linear-gradient(var(--card-border-color), var(--card-border-color)) border-box;
-      --card-glow-effect: radial-gradient(50% 50% at center,
-        rgba(255, 255, 255, 0.95),
-        rgba(31, 92, 73, 0.65) 28%,
-        transparent 72%)
-        calc((var(--pointer-x) * 1px) - (var(--card-glow-size) / 2))
-        calc((var(--pointer-y) * 1px) - (var(--card-glow-size) / 2)) /
-        var(--card-glow-size) var(--card-glow-size) no-repeat fixed;
-      --card-cyan-glow-effect: radial-gradient(50% 50% at center,
-        rgba(100, 220, 255, 0.38),
-        rgba(100, 220, 255, 0.18) 35%,
-        transparent 72%)
-        calc((var(--pointer-x) * 1px) - (var(--card-glow-halo-size) / 2))
-        calc((var(--pointer-y) * 1px) - (var(--card-glow-halo-size) / 2)) /
-        var(--card-glow-halo-size) var(--card-glow-halo-size) no-repeat fixed;
+      --card-glow-effect: radial-gradient(circle var(--card-glow-radius) at
+        var(--card-pointer-x) var(--card-pointer-y),
+        rgba(100, 220, 255, 0.95),
+        rgba(31, 92, 73, 0.8) 28%,
+        transparent 72%);
+    }
+
+    .card::after {
+      content: "";
+      position: absolute;
+      inset: -4px;
+      z-index: -1;
+      border-radius: calc(var(--radius) + 4px);
+      background: radial-gradient(circle var(--card-glow-halo-radius) at
+        calc(var(--card-pointer-x) + 4px) calc(var(--card-pointer-y) + 4px),
+        rgba(100, 220, 255, 0.5),
+        rgba(100, 220, 255, 0.2) 35%,
+        transparent 72%);
+      filter: blur(14px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.15s ease;
+    }
+
+    .card:is(:hover, :focus-visible) {
+      --card-border-color: var(--border-hover);
+      background:
+        linear-gradient(var(--surface), var(--surface)) padding-box,
+        var(--card-glow-effect),
+        linear-gradient(var(--card-border-color), var(--card-border-color)) border-box;
+    }
+
+    .card:is(:hover, :focus-visible)::after {
+      opacity: 0.9;
     }
 
     .list-view .card {
       min-height: auto;
       flex-direction: row;
       align-items: center;
-      padding: 12px 18px;
+      padding: 11px 17px;
       gap: 16px;
     }
 
     .card:hover {
-      --card-border-color: var(--border-hover);
       transform: translateY(-2px);
       box-shadow: var(--shadow-md);
     }
@@ -620,13 +636,14 @@
     const btnGrid = document.getElementById("btnGrid");
     const btnList = document.getElementById("btnList");
 
-    function syncPointer({ clientX, clientY }) {
-      document.documentElement.style.setProperty("--pointer-x", clientX.toFixed(2));
-      document.documentElement.style.setProperty("--pointer-y", clientY.toFixed(2));
-    }
+    gridEl.addEventListener("pointermove", (event) => {
+      const card = event.target.closest(".card");
+      if (!card) return;
 
-    window.addEventListener("pointermove", syncPointer, { passive: true });
-    syncPointer({ clientX: window.innerWidth / 2, clientY: window.innerHeight / 2 });
+      const bounds = card.getBoundingClientRect();
+      card.style.setProperty("--card-pointer-x", `${event.clientX - bounds.left}px`);
+      card.style.setProperty("--card-pointer-y", `${event.clientY - bounds.top}px`);
+    }, { passive: true });
 
     function savePins() {
       localStorage.setItem(PIN_KEY, JSON.stringify([...pinnedIds]));
