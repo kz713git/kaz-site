@@ -442,7 +442,7 @@
           <h1>Lab</h1>
           <p class="subtitle">Small web tools, prototypes, and simulations.</p>
         </div>
-        <div class="counter" id="itemCount">16 Items</div>
+        <div class="counter" id="itemCount">17 Items</div>
       </div>
     </header>
 
@@ -455,7 +455,7 @@
 
       <div class="filter-group" id="filterGroup">
         <button class="filter-btn active" data-category="all">All</button>
-        <button class="filter-btn" data-category="visual">Visual & 3D</button>
+        <button class="filter-btn" data-category="visual">Visual &amp; 3D</button>
         <button class="filter-btn" data-category="tool">Productivity</button>
         <button class="filter-btn" data-category="sim">Interactive</button>
       </div>
@@ -618,6 +618,14 @@
         url: "yakushima-v4.html",
         category: "visual",
         tag: "Interactive"
+      },
+      {
+        id: "inei-raisan-modern",
+        title: "陰翳礼讃 — 現代語訳",
+        desc: "Junichiro Tanizaki’s In Praise of Shadows in modern Japanese, with adjustable themes and text size.",
+        url: "20261130_Inei_Raisan_Modern.html",
+        category: "sim",
+        tag: "Reading"
       }
     ];
 
@@ -665,7 +673,7 @@
       // Filter & Search logic
       const filtered = LAB_DATA.filter(item => {
         const matchesCat = (currentCategory === "all") || (item.category === currentCategory);
-        const matchesQuery = !searchQuery || 
+        const matchesQuery = !searchQuery ||
           item.title.toLowerCase().includes(searchQuery) ||
           item.desc.toLowerCase().includes(searchQuery) ||
           item.tag.toLowerCase().includes(searchQuery);
