@@ -1,0 +1,312 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>経済産業省 サーキュラーパートナーズ 目標設定データ分析レポート</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', Meiryo, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background-color: #f4f7f6;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: #fff;
+            padding: 40px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #2c3e50;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 10px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        h2 {
+            color: #2980b9;
+            margin-top: 40px;
+            border-left: 5px solid #3498db;
+            padding-left: 10px;
+        }
+        h3 {
+            color: #34495e;
+        }
+        p {
+            margin-bottom: 15px;
+        }
+        .insight-box {
+            background-color: #e8f4f8;
+            border-left: 4px solid #3498db;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 0 4px 4px 0;
+        }
+        .insight-box h4 {
+            margin-top: 0;
+            color: #2980b9;
+        }
+        .chart-container {
+            position: relative;
+            height: 300px;
+            width: 100%;
+            margin: 30px 0;
+        }
+        .chart-row {
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+        }
+        .chart-half {
+            width: 48%;
+            position: relative;
+            height: 300px;
+        }
+        @media (max-width: 768px) {
+            .chart-half {
+                width: 100%;
+                margin-bottom: 30px;
+            }
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+        }
+        th {
+            background-color: #f8f9fa;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>経済産業省 サーキュラーパートナーズ 目標設定データ分析レポート</h1>
+    <p style="text-align: right;"><strong>作成日:</strong> 2026年7月<br><strong>作成者: Kazuyuki Igeta</strong><br><strong>対象データ:</strong> 経済産業省主導「サーキュラーパートナーズ」登録目標（約400件, 2026年7月データ）</p>
+
+    <h2>エグゼクティブ・サマリー</h2>
+    <p>本レポートは、サーキュラーパートナーズに登録された各企業の目標データをマクロおよびミクロの視点から分析し、日本のサーキュラーエコノミー（CE）推進の現在地を可視化したものです。分析の結果、静脈産業（廃棄物処理・リサイクル）が市場を牽引しており、目標設定は「資源アウトフロー（排出・処理）」に偏重していることが判明しました。</p>
+    <p>一方で、化粧品業界を含む消費財メーカーからの具体的な数値コミットメントは限定的であり、業界全体としてCE推進の方向性を探求していく余地（ホワイトスペース）が大きく残されていることが示唆されます。</p>
+
+    <h2>1. マクロ動向分析：業界の熱量とターゲットイヤー</h2>
+    
+    <div class="chart-row">
+        <div class="chart-half">
+            <canvas id="industryChart"></canvas>
+        </div>
+        <div class="chart-half">
+            <canvas id="yearChart"></canvas>
+        </div>
+    </div>
+
+    <div class="insight-box">
+        <h4>💡 分析インサイト</h4>
+        <p><strong>静脈産業と小売業の牽引：</strong> 業種別では「廃棄物処理・リサイクル業」が突出しており、次いで消費者接点を持つ「小売業」が続いています。化学工業やその他の製造業はこれに次ぐ規模となっています。</p>
+        <p><strong>目標設定の「双耳峰」トレンド：</strong> 達成時期は、足元の実証フェーズである「2026年」と、SDGs等のグローバルなマイルストーンである「2030〜2031年」の2つのピークに分かれています。多くの企業が短期的な成果創出と中長期的な構造転換の2段階でロードマップを描いていることがわかります。</p>
+    </div>
+
+    <h2>2. ミクロ動向分析：指標の性質と目的</h2>
+
+    <div class="chart-row">
+        <div class="chart-half">
+            <canvas id="categoryChart"></canvas>
+        </div>
+        <div class="chart-half">
+            <canvas id="purposeChart"></canvas>
+        </div>
+    </div>
+
+    <div class="insight-box">
+        <h4>💡 分析インサイト</h4>
+        <p><strong>「出口戦略」への偏重：</strong> 指標カテゴリは「資源アウトフロー（廃棄・リサイクル）」が「資源インフロー（原料調達・設計）」を上回っています。製品のライフサイクル全体を俯瞰したエコデザインよりも、排出後の処理に焦点が当たっているのが現状です。</p>
+        <p><strong>攻めのCE推進：</strong> 目標設定の目的として「規制への対応」を挙げた企業はごく少数であり、多くが「ステークホルダーへの発信」や「新たな市場の獲得」を掲げています。CEがコンプライアンス対応から「戦略的投資・価値創造」のフェーズへ移行していることを示しています。</p>
+        <p><strong>指標の多様化（ガラパゴス化）：</strong> データの9割以上がCSRDやISO等の「国際標準に準拠していない」独自の指標を用いており、グローバルな比較可能性については今後の課題となりそうです。</p>
+    </div>
+
+    <h2>3. トレンドワード分析：具体的な注力領域</h2>
+    <div class="chart-container" style="height: 350px;">
+        <canvas id="keywordChart"></canvas>
+    </div>
+
+    <div class="insight-box">
+        <h4>💡 分析インサイト</h4>
+        <p>フリーテキスト（目標タイトル・概要）のマイニング結果から、「プラスチック」「リサイクル」「CO2」といった物理的な環境負荷低減に関するキーワードが圧倒的多数を占めています。</p>
+        <p>一方で、「AI」「DX」「データ」「トレーサビリティ」といった、CEをシステムとしてスケールさせるためのデジタルトランスフォーメーション関連のキーワードは極めて少数（全体の2%未満）に留まっています。物理的なリサイクル技術の追求に対し、情報基盤の整備が追いついていない状況が浮き彫りになっています。</p>
+    </div>
+
+    <h2>4. 化粧品業界への示唆と今後の探索エリア</h2>
+    <p>本データセットにおいて、日用品・化粧品業界で具体的な数値目標を提示している主要企業は限定的（ライオン株式会社、ユニリーバ・ジャパン等）であり、業界としての共通の方向性はまだ形成途上にあると言えます。</p>
+    
+    <table>
+        <tr>
+            <th>企業名</th>
+            <th>目標概要</th>
+            <th>数値目標</th>
+            <th>達成時期</th>
+        </tr>
+        <tr>
+            <td>ライオン株式会社</td>
+            <td>石化由来のプラスチック使用率</td>
+            <td>70.0％以下</td>
+            <td>2030年</td>
+        </tr>
+        <tr>
+            <td>ユニリーバ・ジャパン</td>
+            <td>非再生プラスチックの使用量を削減</td>
+            <td>40.0%</td>
+            <td>2028年</td>
+        </tr>
+    </table>
+
+    <div class="insight-box">
+        <h4>💡 今後の可能性の探索エリア（Areas for Exploration）</h4>
+        <p>本データから見えてきた業界の現状を踏まえ、今後サステナビリティ委員会等で議論を深める価値があると考えられるテーマを提示します。</p>
+        <ol>
+            <li><strong>業界共通KPIの可能性と国際標準との接続：</strong><br>
+            各社が独自の指標で発信している現状に対し、化粧品業界として共通のCE指標（例：容器の再生材使用率、リサイクラビリティ等）を模索する余地はないか。また、それをCSRD等の国際標準とどう接続していくかが今後の検討テーマとなり得ます。</li>
+            <li><strong>「インフロー（設計）」と「データ基盤」へのシフト：</strong><br>
+            他業界が「アウトフロー（廃棄・処理）」に注力している中、化粧品業界は製品設計段階からの「資源インフローの最適化（エコデザイン）」と、それを支える「データ・トレーサビリティ基盤の構築」という領域で、独自のプレゼンスを発揮できる可能性があります。</li>
+            <li><strong>異業種協業（エコシステム）のハブとしての役割：</strong><br>
+            CEの実現には個社の枠を超えた取り組みが不可欠です。化粧品工業会がハブとなり、静脈産業（リサイクラー）やIT企業（トレーサビリティプラットフォーム）との業界横断的な協業プロジェクトを組成するプラットフォームとなり得るか、探索の余地があります。</li>
+        </ol>
+    </div>
+
+</div>
+
+<script>
+    // 1. 業種別チャート
+    const ctxIndustry = document.getElementById('industryChart').getContext('2d');
+    new Chart(ctxIndustry, {
+        type: 'bar',
+        data: {
+            labels: ['廃棄物・リサイクル', '卸売・小売', '自治体', 'その他製造', '情報通信', '化学工業'],
+            datasets: [{
+                label: '目標設定件数',
+                data: [78, 39, 38, 26, 24, 21],
+                backgroundColor: 'rgba(52, 152, 219, 0.7)',
+                borderColor: 'rgba(52, 152, 219, 1)',
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                title: { display: true, text: '業種別 目標設定件数 (Top 5 + 化学)' }
+            }
+        }
+    });
+
+    // 2. 達成時期チャート
+    const ctxYear = document.getElementById('yearChart').getContext('2d');
+    new Chart(ctxYear, {
+        type: 'line',
+        data: {
+            labels: ['2025', '2026', '2027', '2028', '2029', '2030', '2031'],
+            datasets: [{
+                label: 'ターゲット設定件数',
+                data: [50, 80, 35, 22, 11, 86, 91],
+                fill: true,
+                backgroundColor: 'rgba(46, 204, 113, 0.2)',
+                borderColor: 'rgba(46, 204, 113, 1)',
+                tension: 0.4
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                title: { display: true, text: '達成目標年（ターゲットイヤー）の分布' }
+            },
+            scales: {
+                y: { beginAtZero: true }
+            }
+        }
+    });
+
+    // 3. 指標カテゴリチャート
+    const ctxCategory = document.getElementById('categoryChart').getContext('2d');
+    new Chart(ctxCategory, {
+        type: 'doughnut',
+        data: {
+            labels: ['資源アウトフロー', '資源インフロー', '環境への影響', '経済的効果', '社会への影響', 'その他'],
+            datasets: [{
+                data: [49, 33, 31, 16, 9, 7],
+                backgroundColor: [
+                    '#3498db', '#2ecc71', '#f1c40f', '#e67e22', '#9b59b6', '#95a5a6'
+                ]
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                title: { display: true, text: '指標カテゴリの分布' },
+                legend: { position: 'right' }
+            }
+        }
+    });
+
+    // 4. 目的チャート
+    const ctxPurpose = document.getElementById('purposeChart').getContext('2d');
+    new Chart(ctxPurpose, {
+        type: 'pie',
+        data: {
+            labels: ['ステークホルダーへの発信', '新たな市場の獲得', '業界・他社との協調', '規制への対応', 'その他'],
+            datasets: [{
+                data: [43, 35, 21, 7, 39],
+                backgroundColor: [
+                    '#e74c3c', '#3498db', '#f1c40f', '#95a5a6', '#bdc3c7'
+                ]
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                title: { display: true, text: '目標設定の主な目的' },
+                legend: { position: 'right' }
+            }
+        }
+    });
+
+    // 5. キーワードチャート
+    const ctxKeyword = document.getElementById('keywordChart').getContext('2d');
+    new Chart(ctxKeyword, {
+        type: 'bar',
+        data: {
+            labels: ['リサイクル', 'プラスチック', 'CO2', 'バイオマス', '容器/パッケージ', 'AI/データ/DX', 'トレーサビリティ'],
+            datasets: [{
+                label: 'キーワード出現件数',
+                data: [108, 52, 29, 11, 15, 14, 4],
+                backgroundColor: 'rgba(155, 89, 182, 0.7)',
+                borderColor: 'rgba(155, 89, 182, 1)',
+                borderWidth: 1
+            }]
+        },
+        options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                title: { display: true, text: 'フリーテキスト頻出キーワード（注力領域）' }
+            }
+        }
+    });
+</script>
+
+</body>
+</html>
