@@ -4,6 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>TimeSlot Dispatcher v2.1 | 空き時間候補ピッカー</title>
+  <meta name="description" content="2タップで日英の空き時間候補テキストを生成する単一HTMLツール。入力データはブラウザ内完結・外部送信なし。">
+  <meta property="og:title" content="TimeSlot Dispatcher | 空き時間候補ピッカー">
+  <meta property="og:description" content="2タップで日英の空き時間候補テキストを生成。ブラウザ内完結・サーバー送信なしの軽量スケジュール調整ツール。">
+  <meta property="og:type" content="website">
   <style>
     /* ==========================================================================
        CSS Reset & King Jim Product Aesthetics Tokens
@@ -691,6 +695,37 @@
       border-color: var(--border-focus);
     }
 
+    /* Compact Privacy & Attribution Footer */
+    footer.app-footer {
+      background-color: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 6px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .footer-privacy {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .footer-dot {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #238636;
+      flex-shrink: 0;
+    }
+
     /* Toast Notification */
     #toast {
       position: fixed;
@@ -729,7 +764,7 @@
         <circle cx="12" cy="12" r="10"></circle>
         <polyline points="12 6 12 12 16 14"></polyline>
       </svg>
-      <span>TIMESLOT Dispatcher</span>
+      <span>TIMESLOT PICKER</span>
       <span class="brand-tag">v2.1</span>
     </div>
 
@@ -929,6 +964,15 @@
     </div>
   </main>
 
+  <!-- Compact Privacy & Personal Project Footer -->
+  <footer class="app-footer">
+    <span class="footer-privacy">
+      <span class="footer-dot" aria-hidden="true"></span>
+      <span id="footerPrivacyText">入力データはブラウザ内（localStorage）にのみ保存され、外部サーバーへ一切送信されません。</span>
+    </span>
+    <span id="footerCreditText">Personal Side Project · Client-Side Only</span>
+  </footer>
+
   <!-- Audio / Visual Toast -->
   <div id="toast">Copied to clipboard</div>
 
@@ -1030,6 +1074,8 @@
           fontDecTitle: "文字を小さく",
           fontResetTitle: "標準サイズ(100%)に戻す",
           fontIncTitle: "文字を大きく",
+          footerPrivacy: "入力データはブラウザ内（localStorage）にのみ保存され、外部サーバーへ一切送信されません。",
+          footerCredit: "個人制作ツール（Personal Side Project）· ローカル完結",
           popoutBlocked: "ポップアップがブロックされました。ローカルHTMLで開くか許可してください",
           popoutOpened: "↗ ミニウィンドウで開きました",
           pickStartFirst: "開始時間を先に選択してください",
@@ -1084,6 +1130,8 @@
           fontDecTitle: "Decrease font size",
           fontResetTitle: "Reset font size to 100%",
           fontIncTitle: "Increase font size",
+          footerPrivacy: "All data stays locally in your browser (localStorage). Nothing is sent to any server.",
+          footerCredit: "Personal Side Project · 100% Client-Side",
           popoutBlocked: "Popup was blocked. Open as a local HTML file or allow popups.",
           popoutOpened: "↗ Opened in mini window",
           pickStartFirst: "Please pick a start time first",
@@ -1645,6 +1693,8 @@
         els.btnFontDec.title = d.fontDecTitle;
         els.btnFontReset.title = d.fontResetTitle;
         els.btnFontInc.title = d.fontIncTitle;
+        document.getElementById("footerPrivacyText").textContent = d.footerPrivacy;
+        document.getElementById("footerCreditText").textContent = d.footerCredit;
         els.outputBox.placeholder = d.placeholder;
         els.manualEditBadge.textContent = d.manualBadge;
         els.overwriteMsg.textContent = d.overwriteMsg;
@@ -1886,62 +1936,4 @@
         // Communication Detail Input (Auto-save to localStorage)
         els.commDetailInput.addEventListener("input", () => {
           const tool = STATE.commTool;
-          if (tool === "none") return;
-          STATE.commDetails[tool] = els.commDetailInput.value;
-          saveCommDetails();
-          els.commSavedTag.style.display = els.commDetailInput.value.trim() ? "inline-block" : "none";
-          refreshOutputBox();
-        });
-
-        // Clear Communication Detail
-        els.btnClearCommDetail.addEventListener("click", () => {
-          const tool = STATE.commTool;
-          if (tool === "none") return;
-          Sound.click();
-          STATE.commDetails[tool] = "";
-          els.commDetailInput.value = "";
-          saveCommDetails();
-          els.commSavedTag.style.display = "none";
-          refreshOutputBox();
-        });
-
-        // Header Language Buttons
-        els.langBtns.forEach((btn) => {
-          btn.addEventListener("click", () => {
-            Sound.click();
-            applyLanguage(btn.dataset.lang);
-          });
-        });
-
-        // Header Theme Buttons
-        els.themeBtns.forEach((btn) => {
-          btn.addEventListener("click", () => {
-            Sound.click();
-            applyTheme(btn.dataset.theme);
-          });
-        });
-      }
-
-      // --------------------------------------------------------------------------
-      // App Bootstrap
-      // --------------------------------------------------------------------------
-      function bootstrap() {
-        const now = new Date();
-        STATE.selectedDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-        STATE.currentCalYear = now.getFullYear();
-        STATE.currentCalMonth = now.getMonth();
-
-        loadCommDetails();
-        loadFontScale();
-        initEvents();
-        restoreTransferStateIfPopup();
-        applyFontScale(STATE.fontScale, false);
-        applyTheme(STATE.theme);
-        applyLanguage(STATE.lang);
-      }
-
-      bootstrap();
-    })();
-  </script>
-</body>
-</html>
+   
