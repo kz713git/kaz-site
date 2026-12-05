@@ -1936,4 +1936,62 @@
         // Communication Detail Input (Auto-save to localStorage)
         els.commDetailInput.addEventListener("input", () => {
           const tool = STATE.commTool;
-   
+          if (tool === "none") return;
+          STATE.commDetails[tool] = els.commDetailInput.value;
+          saveCommDetails();
+          els.commSavedTag.style.display = els.commDetailInput.value.trim() ? "inline-block" : "none";
+          refreshOutputBox();
+        });
+
+        // Clear Communication Detail
+        els.btnClearCommDetail.addEventListener("click", () => {
+          const tool = STATE.commTool;
+          if (tool === "none") return;
+          Sound.click();
+          STATE.commDetails[tool] = "";
+          els.commDetailInput.value = "";
+          saveCommDetails();
+          els.commSavedTag.style.display = "none";
+          refreshOutputBox();
+        });
+
+        // Header Language Buttons
+        els.langBtns.forEach((btn) => {
+          btn.addEventListener("click", () => {
+            Sound.click();
+            applyLanguage(btn.dataset.lang);
+          });
+        });
+
+        // Header Theme Buttons
+        els.themeBtns.forEach((btn) => {
+          btn.addEventListener("click", () => {
+            Sound.click();
+            applyTheme(btn.dataset.theme);
+          });
+        });
+      }
+
+      // --------------------------------------------------------------------------
+      // App Bootstrap
+      // --------------------------------------------------------------------------
+      function bootstrap() {
+        const now = new Date();
+        STATE.selectedDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        STATE.currentCalYear = now.getFullYear();
+        STATE.currentCalMonth = now.getMonth();
+
+        loadCommDetails();
+        loadFontScale();
+        initEvents();
+        restoreTransferStateIfPopup();
+        applyFontScale(STATE.fontScale, false);
+        applyTheme(STATE.theme);
+        applyLanguage(STATE.lang);
+      }
+
+      bootstrap();
+    })();
+  </script>
+</body>
+</html>
