@@ -1,10 +1,9 @@
-
 <!DOCTYPE html>
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>TimeSlot Dispatcher | 空き時間候補ピッカー</title>
+  <title>TimeSlot Dispatcher v2.1 | 空き時間候補ピッカー</title>
   <style>
     /* ==========================================================================
        CSS Reset & King Jim Product Aesthetics Tokens
@@ -25,8 +24,14 @@
       --selected-text: #000000;
       --range-bg: #2a2a2a;
       --danger: #d93025;
+      --warn-bg: #2f2614;
+      --warn-border: #d29922;
+      --warn-text: #f2cc60;
+      --sat-color: #79c0ff;
+      --sun-color: #ff7b72;
       --badge-bg: #333333;
       --radius: 2px;
+      --font-scale: 1;
       --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
       --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     }
@@ -47,6 +52,11 @@
       --selected-text: #ffffff;
       --range-bg: #e8f0fe;
       --danger: #cf222e;
+      --warn-bg: #fff8c5;
+      --warn-border: #d4a72c;
+      --warn-text: #7d4e00;
+      --sat-color: #0969da;
+      --sun-color: #cf222e;
       --badge-bg: #e1e4e8;
       --radius: 4px;
     }
@@ -62,7 +72,7 @@
       background-color: var(--bg);
       color: var(--text-main);
       font-family: var(--font-sans);
-      font-size: 13px;
+      font-size: calc(13px * var(--font-scale));
       line-height: 1.4;
       min-height: 100vh;
       display: flex;
@@ -82,6 +92,7 @@
       justify-content: space-between;
       gap: 8px;
       flex-shrink: 0;
+      flex-wrap: wrap;
     }
 
     .brand {
@@ -133,13 +144,69 @@
       font-weight: 700;
     }
 
+    .btn-popout {
+      background: var(--surface-sub);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 4px 8px;
+      font-size: 11px;
+      font-family: var(--font-mono);
+      border-radius: var(--radius);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .btn-popout:hover {
+      border-color: var(--border-focus);
+    }
+
+    .btn-popout:active {
+      transform: translateY(1px);
+    }
+
+    .font-ctrl {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      background: var(--surface-sub);
+    }
+
+    .font-ctrl button {
+      background: transparent;
+      border: none;
+      color: var(--text-main);
+      padding: 4px 7px;
+      font-size: 11px;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .font-ctrl button:hover {
+      background: var(--border);
+    }
+
+    .font-ctrl button.font-readout {
+      color: var(--text-muted);
+      font-weight: 400;
+      min-width: 40px;
+      text-align: center;
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      padding: 4px 5px;
+    }
+
     /* ==========================================================================
-       Main Workspace (Liquid Grid)
+       Main Workspace (Liquid Grid & Compact Popup Friendly)
        ========================================================================== */
     main {
       flex: 1;
       display: grid;
-      grid-template-columns: minmax(320px, 420px) minmax(320px, 1fr);
+      grid-template-columns: minmax(320px, 430px) minmax(320px, 1fr);
       gap: 1px;
       background-color: var(--border);
       overflow: hidden;
@@ -149,6 +216,9 @@
       main {
         grid-template-columns: 1fr;
         overflow-y: auto;
+      }
+      .pane {
+        overflow-y: visible;
       }
     }
 
@@ -162,7 +232,7 @@
     }
 
     .section-title {
-      font-size: 11px;
+      font-size: calc(11px * var(--font-scale));
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.05em;
@@ -172,11 +242,11 @@
       justify-content: space-between;
       border-bottom: 1px solid var(--border);
       padding-bottom: 4px;
-      margin-bottom: 4px;
+      margin-bottom: 6px;
     }
 
     /* ==========================================================================
-       Calendar Component
+       Calendar Component (Enhanced Legibility)
        ========================================================================== */
     .cal-header {
       display: flex;
@@ -187,8 +257,9 @@
 
     .cal-title {
       font-family: var(--font-mono);
-      font-size: 13px;
+      font-size: calc(16px * var(--font-scale));
       font-weight: 700;
+      letter-spacing: 0.02em;
     }
 
     .cal-nav {
@@ -200,12 +271,13 @@
       background: var(--surface-sub);
       border: 1px solid var(--border);
       color: var(--text-main);
-      padding: 3px 8px;
-      font-size: 11px;
+      padding: 4px 9px;
+      font-size: calc(11px * var(--font-scale));
       border-radius: var(--radius);
       cursor: pointer;
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 4px;
       font-family: var(--font-mono);
     }
@@ -221,35 +293,41 @@
     .cal-grid {
       display: grid;
       grid-template-columns: repeat(7, 1fr);
-      gap: 2px;
+      gap: 3px;
       text-align: center;
     }
 
     .cal-dow {
-      font-size: 10px;
+      font-size: calc(12px * var(--font-scale));
+      font-weight: 700;
       font-family: var(--font-mono);
       color: var(--text-muted);
-      padding: 4px 0;
+      padding: 5px 0;
       border-bottom: 1px dashed var(--border);
     }
 
-    .cal-dow.sat { color: #58a6ff; }
-    .cal-dow.sun { color: #f85149; }
+    .cal-dow.sat { color: var(--sat-color); }
+    .cal-dow.sun { color: var(--sun-color); }
 
     .cal-day {
-      aspect-ratio: 1.1;
+      aspect-ratio: 1.05;
+      min-height: 34px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       font-family: var(--font-mono);
-      font-size: 12px;
+      font-size: calc(15px * var(--font-scale));
+      font-weight: 600;
       border: 1px solid transparent;
       border-radius: var(--radius);
       cursor: pointer;
       background: transparent;
       color: var(--text-main);
     }
+
+    .cal-day.sat { color: var(--sat-color); }
+    .cal-day.sun { color: var(--sun-color); }
 
     .cal-day:hover:not(.empty) {
       background-color: var(--surface-sub);
@@ -260,13 +338,17 @@
       cursor: default;
     }
 
+    .cal-day.today {
+      border-color: var(--border-focus);
+    }
+
     .cal-day.today::after {
       content: "";
-      width: 4px;
-      height: 4px;
+      width: 5px;
+      height: 5px;
       background-color: var(--accent);
       border-radius: 50%;
-      margin-top: 1px;
+      margin-top: 2px;
     }
 
     .cal-day.selected {
@@ -283,7 +365,8 @@
     .cal-shortcuts {
       display: flex;
       gap: 4px;
-      margin-top: 6px;
+      margin-top: 8px;
+      flex-wrap: wrap;
     }
 
     /* ==========================================================================
@@ -298,7 +381,7 @@
       border-radius: var(--radius);
       padding: 6px 10px;
       font-family: var(--font-mono);
-      font-size: 11px;
+      font-size: calc(11px * var(--font-scale));
     }
 
     .time-status .indicator {
@@ -335,7 +418,7 @@
       color: var(--text-main);
       padding: 7px 0;
       font-family: var(--font-mono);
-      font-size: 12px;
+      font-size: calc(12px * var(--font-scale));
       text-align: center;
       border-radius: var(--radius);
       cursor: pointer;
@@ -359,13 +442,69 @@
     }
 
     /* ==========================================================================
-       Output Textarea & Control Deck
+       Output Textarea & Manual Edit Protection Banner
        ========================================================================== */
+    .output-badges {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .edit-badge {
+      display: none;
+      background: var(--warn-bg);
+      color: var(--warn-text);
+      border: 1px solid var(--warn-border);
+      font-size: 10px;
+      padding: 1px 5px;
+      border-radius: var(--radius);
+      font-family: var(--font-mono);
+    }
+
+    .edit-badge.visible {
+      display: inline-block;
+    }
+
+    .overwrite-banner {
+      display: none;
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn-text);
+      border-radius: var(--radius);
+      padding: 8px 10px;
+      font-size: calc(11px * var(--font-scale));
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+    }
+
+    .overwrite-banner.visible {
+      display: flex;
+    }
+
+    .overwrite-banner-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .btn-warn {
+      background: var(--warn-border);
+      color: #000000;
+      border: 1px solid var(--warn-border);
+      padding: 3px 8px;
+      font-size: calc(11px * var(--font-scale));
+      font-weight: 700;
+      font-family: var(--font-mono);
+      border-radius: var(--radius);
+      cursor: pointer;
+    }
+
     .output-container {
       display: flex;
       flex-direction: column;
       flex: 1;
-      min-height: 240px;
+      min-height: 200px;
     }
 
     textarea#outputBox {
@@ -377,10 +516,10 @@
       border-radius: var(--radius);
       padding: 10px;
       font-family: var(--font-mono);
-      font-size: 12px;
+      font-size: calc(12px * var(--font-scale));
       line-height: 1.6;
       resize: vertical;
-      min-height: 200px;
+      min-height: 180px;
       outline: none;
       user-select: text;
     }
@@ -404,7 +543,7 @@
       border: 1px solid var(--accent);
       font-weight: 700;
       padding: 8px 12px;
-      font-size: 12px;
+      font-size: calc(12px * var(--font-scale));
       border-radius: var(--radius);
       cursor: pointer;
       display: inline-flex;
@@ -425,7 +564,7 @@
       color: var(--text-main);
       border: 1px solid var(--border);
       padding: 8px 10px;
-      font-size: 11px;
+      font-size: calc(11px * var(--font-scale));
       border-radius: var(--radius);
       cursor: pointer;
       display: inline-flex;
@@ -454,7 +593,7 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      font-size: 11px;
+      font-size: calc(11px * var(--font-scale));
       color: var(--text-muted);
       cursor: pointer;
     }
@@ -462,6 +601,94 @@
     .toggle-label input[type="checkbox"] {
       accent-color: var(--accent);
       cursor: pointer;
+    }
+
+    /* Communication Tool Panel */
+    .comm-panel {
+      background: var(--surface-sub);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .comm-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: calc(11px * var(--font-scale));
+      font-weight: 700;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    .comm-radios {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .comm-radio-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 8px;
+      font-size: calc(11px * var(--font-scale));
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      cursor: pointer;
+      transition: border-color 0.1s, background 0.1s, color 0.1s;
+    }
+
+    .comm-radio-label:hover {
+      border-color: var(--border-focus);
+      color: var(--text-main);
+    }
+
+    .comm-radio-label.active {
+      background: var(--selected-bg);
+      color: var(--selected-text);
+      border-color: var(--selected-bg);
+      font-weight: 700;
+    }
+
+    .comm-radio-label input[type="radio"] {
+      accent-color: var(--accent);
+      cursor: pointer;
+      margin: 0;
+    }
+
+    .comm-detail-row {
+      display: none;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .comm-detail-row.visible {
+      display: flex;
+    }
+
+    .comm-input {
+      flex: 1;
+      min-width: 0;
+      background: var(--surface);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 5px 8px;
+      font-family: var(--font-mono);
+      font-size: calc(11px * var(--font-scale));
+      outline: none;
+      user-select: text;
+    }
+
+    .comm-input:focus {
+      border-color: var(--border-focus);
     }
 
     /* Toast Notification */
@@ -482,6 +709,7 @@
       transition: opacity 0.15s, transform 0.15s;
       pointer-events: none;
       z-index: 1000;
+      max-width: calc(100vw - 32px);
     }
 
     #toast.show {
@@ -501,11 +729,28 @@
         <circle cx="12" cy="12" r="10"></circle>
         <polyline points="12 6 12 12 16 14"></polyline>
       </svg>
-      <span>TIMESLOT PICKER</span>
-      <span class="brand-tag">v2.0</span>
+      <span>TIMESLOT Dispatcher</span>
+      <span class="brand-tag">v2.1</span>
     </div>
 
     <div class="header-controls">
+      <!-- Font Size Adjuster (- / 100% / +) -->
+      <div class="font-ctrl" id="fontCtrl">
+        <button type="button" id="btnFontDec" title="文字を小さく">A-</button>
+        <button type="button" id="btnFontReset" class="font-readout" title="標準サイズ(100%)に戻す">100%</button>
+        <button type="button" id="btnFontInc" title="文字を大きく">A+</button>
+      </div>
+
+      <!-- Pop-out Mini Window Button -->
+      <button type="button" class="btn-popout" id="btnPopout" title="ミニウィンドウで開く">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+          <polyline points="15 3 21 3 21 9"></polyline>
+          <line x1="10" y1="14" x2="21" y2="3"></line>
+        </svg>
+        <span id="btnPopoutText">POP</span>
+      </button>
+
       <!-- Language Switch -->
       <div class="segmented-btn" id="langSwitch">
         <button type="button" data-lang="ja" class="active">JA</button>
@@ -530,12 +775,12 @@
       <div>
         <div class="section-title">
           <span id="lblDateSection">1. 日付選択 (Date)</span>
-          <span id="selectedDateDisplay" style="font-family:var(--font-mono); font-weight:normal; color:var(--text-main);"></span>
+          <span id="selectedDateDisplay" style="font-family:var(--font-mono); font-size:calc(13px * var(--font-scale)); font-weight:700; color:var(--text-main);"></span>
         </div>
 
         <div class="cal-header">
           <button type="button" class="btn-tool" id="btnPrevMonth">‹</button>
-          <div class="cal-title" id="calMonthYear">2026年 11月</div>
+          <div class="cal-title" id="calMonthYear">2026年 12月</div>
           <button type="button" class="btn-tool" id="btnNextMonth">›</button>
         </div>
 
@@ -544,9 +789,9 @@
         </div>
 
         <div class="cal-shortcuts">
-          <button type="button" class="btn-tool" id="btnQuickToday">今日 (Today)</button>
-          <button type="button" class="btn-tool" id="btnQuickTomorrow">明日 (Tmrw)</button>
-          <button type="button" class="btn-tool" id="btnQuickNextWeek">来週同曜 (+7d)</button>
+          <button type="button" class="btn-tool" id="btnQuickToday">今日</button>
+          <button type="button" class="btn-tool" id="btnQuickTomorrow">明日</button>
+          <button type="button" class="btn-tool" id="btnQuickNextWeek">来週同曜</button>
         </div>
       </div>
 
@@ -568,10 +813,10 @@
 
         <!-- Quick Duration Presets (Active when start time is chosen) -->
         <div class="quick-durations">
-          <button type="button" class="btn-tool" data-dur="30">+30分 (30m)</button>
-          <button type="button" class="btn-tool" data-dur="45">+45分 (45m)</button>
-          <button type="button" class="btn-tool" data-dur="60">+1時間 (1h)</button>
-          <button type="button" class="btn-tool" data-dur="90">+90分 (1.5h)</button>
+          <button type="button" class="btn-tool" data-dur="30">+30分</button>
+          <button type="button" class="btn-tool" data-dur="45">+45分</button>
+          <button type="button" class="btn-tool" data-dur="60">+1時間</button>
+          <button type="button" class="btn-tool" data-dur="90">+90分</button>
         </div>
 
         <!-- 30-min Slots: 08:00 to 19:00 -->
@@ -585,23 +830,69 @@
     <div class="pane">
       <div class="section-title">
         <span id="lblOutputSection">候補日時テキスト (Output Preview)</span>
-        <span id="slotCountBadge" class="brand-tag">0 件</span>
+        <div class="output-badges">
+          <span id="manualEditBadge" class="edit-badge">✎ 手編集済</span>
+          <span id="slotCountBadge" class="brand-tag">0 件</span>
+        </div>
       </div>
 
       <!-- Formatting / Preset Switches -->
       <div class="options-grid">
         <label class="toggle-label">
           <input type="checkbox" id="chkIntroOutro" checked>
-          <span id="lblChkIntro">挨拶文を自動付与</span>
+          <span id="lblChkIntro">挨拶・結び文を自動付与</span>
         </label>
         <label class="toggle-label">
           <input type="checkbox" id="chkIncludeDow" checked>
-          <span id="lblChkDow">曜日を表示 (曜)</span>
+          <span id="lblChkDow">曜日を表示</span>
         </label>
         <label class="toggle-label">
           <input type="checkbox" id="chkShortFormat">
           <span id="lblChkShort">M/D 形式 (年省略)</span>
         </label>
+      </div>
+
+      <!-- Communication Tool Selector & Saved Detail Input -->
+      <div class="comm-panel">
+        <div class="comm-header">
+          <span id="lblCommTitle">連絡手段 (Communication Tool)</span>
+          <span id="commSavedTag" class="brand-tag" style="display:none;">SAVED</span>
+        </div>
+        <div class="comm-radios" id="commRadios">
+          <label class="comm-radio-label active">
+            <input type="radio" name="commTool" value="none" checked>
+            <span id="lblCommNone">なし</span>
+          </label>
+          <label class="comm-radio-label">
+            <input type="radio" name="commTool" value="meet">
+            <span>Google Meet</span>
+          </label>
+          <label class="comm-radio-label">
+            <input type="radio" name="commTool" value="zoom">
+            <span>Zoom</span>
+          </label>
+          <label class="comm-radio-label">
+            <input type="radio" name="commTool" value="phone">
+            <span>Mobile Phone</span>
+          </label>
+          <label class="comm-radio-label">
+            <input type="radio" name="commTool" value="mail">
+            <span>Mail</span>
+          </label>
+        </div>
+        <div class="comm-detail-row" id="commDetailRow">
+          <input type="text" id="commDetailInput" class="comm-input" spellcheck="false" autocomplete="off" placeholder="">
+          <button type="button" class="btn-tool" id="btnClearCommDetail" title="Clear">×</button>
+        </div>
+      </div>
+
+      <!-- In-page Manual Edit Overwrite Guard Banner -->
+      <div class="overwrite-banner" id="overwriteBanner" role="alert">
+        <span id="overwriteMsg">手動編集が残っています。最新リストで上書きしますか？</span>
+        <div class="overwrite-banner-actions">
+          <button type="button" class="btn-warn" id="btnConfirmOverwrite">上書きする</button>
+          <button type="button" class="btn-tool" id="btnKeepManual">手編集を維持</button>
+        </div>
       </div>
 
       <!-- Free Edit Box -->
@@ -648,6 +939,10 @@
     (function () {
       "use strict";
 
+      const STORAGE_KEY = "tsd_v21_popup_transfer";
+      const COMM_STORAGE_KEY = "tsd_v21_comm_details";
+      const FONT_STORAGE_KEY = "tsd_v21_font_scale";
+
       // --------------------------------------------------------------------------
       // Sound Synthesizer (Zero-Dependency Web Audio API)
       // --------------------------------------------------------------------------
@@ -683,8 +978,8 @@
             const osc = this.ctx.createOscillator();
             const gain = this.ctx.createGain();
             osc.type = "triangle";
-            osc.frequency.setValueAtTime(587.33, now); // D5
-            osc.frequency.setValueAtTime(880, now + 0.06); // A5
+            osc.frequency.setValueAtTime(587.33, now);
+            osc.frequency.setValueAtTime(880, now + 0.06);
             gain.gain.setValueAtTime(0.06, now);
             gain.gain.linearRampToValueAtTime(0.001, now + 0.18);
             osc.connect(gain);
@@ -696,7 +991,7 @@
       };
 
       // --------------------------------------------------------------------------
-      // I18N Dictionary
+      // I18N Dictionary (Full JA / EN Coverage)
       // --------------------------------------------------------------------------
       const DICT = {
         ja: {
@@ -711,14 +1006,41 @@
           today: "今日",
           tomorrow: "明日",
           nextWeek: "来週同曜",
+          durLabels: { 30: "+30分", 45: "+45分", 60: "+1時間", 90: "+90分" },
           chkIntro: "挨拶・結び文を自動付与",
           chkDow: "曜日を表示",
           chkShort: "M/D 形式 (年省略)",
+          commTitle: "連絡手段 (Communication Tool)",
+          commNone: "なし",
+          commSaved: "保存済",
+          commPrefix: "【連絡手段】",
+          commNames: { meet: "Google Meet", zoom: "Zoom", phone: "携帯電話", mail: "メール" },
+          commPlaceholders: {
+            meet: "Google Meet のURL（自動保存）",
+            zoom: "Zoom のURL / ID（自動保存）",
+            phone: "携帯電話番号 例: 090-1234-5678（自動保存）",
+            mail: "メールアドレス 例: name@example.com（自動保存）"
+          },
+          placeholder: "カレンダーと時間を選択すると、ここに候補リストが生成されます。直接キーボードで編集も可能です。",
           copy: "クリップボードにコピー",
           undo: "1行戻す",
           clear: "全消去",
+          popout: "POP",
+          popoutTitle: "小さいミニウィンドウで抜き出す",
+          fontDecTitle: "文字を小さく",
+          fontResetTitle: "標準サイズ(100%)に戻す",
+          fontIncTitle: "文字を大きく",
+          popoutBlocked: "ポップアップがブロックされました。ローカルHTMLで開くか許可してください",
+          popoutOpened: "↗ ミニウィンドウで開きました",
+          pickStartFirst: "開始時間を先に選択してください",
+          emptyCopyToast: "コピーするテキストが空です",
+          duplicateToast: "⚠ 同じ日時の候補がすでにあります",
+          manualBadge: "✎ 手編集済",
+          overwriteMsg: "手動編集が残っています。最新リストで上書きしますか？",
+          btnOverwrite: "上書きする",
+          btnKeepManual: "手編集を維持",
           copiedToast: "📋 クリップボードにコピーしました",
-          undoToast: "⎌ 1行取り消しました",
+          undoToast: "⎌ 直前の1件を取り消しました",
           clearedToast: "✕ リセットしました",
           countBadge: (n) => `${n} 件`,
           introText: "以下の日程でご都合いかがでしょうか。",
@@ -738,14 +1060,41 @@
           today: "Today",
           tomorrow: "Tmrw",
           nextWeek: "+7 Days",
+          durLabels: { 30: "+30m", 45: "+45m", 60: "+1h", 90: "+1.5h" },
           chkIntro: "Include Intro / Outro lines",
           chkDow: "Show Day of Week",
           chkShort: "Short (M/D without Year)",
+          commTitle: "Communication Tool",
+          commNone: "None",
+          commSaved: "SAVED",
+          commPrefix: "Communication: ",
+          commNames: { meet: "Google Meet", zoom: "Zoom", phone: "Mobile Phone", mail: "Email" },
+          commPlaceholders: {
+            meet: "Google Meet link (auto-saved)",
+            zoom: "Zoom link / ID (auto-saved)",
+            phone: "Mobile number e.g. +81-90-xxxx-xxxx (auto-saved)",
+            mail: "Email address e.g. name@example.com (auto-saved)"
+          },
+          placeholder: "Pick dates and time slots to generate your availability list. You can also edit directly here.",
           copy: "Copy to Clipboard",
-          undo: "Undo Line",
+          undo: "Undo Last",
           clear: "Clear All",
+          popout: "POP",
+          popoutTitle: "Open as compact mini window",
+          fontDecTitle: "Decrease font size",
+          fontResetTitle: "Reset font size to 100%",
+          fontIncTitle: "Increase font size",
+          popoutBlocked: "Popup was blocked. Open as a local HTML file or allow popups.",
+          popoutOpened: "↗ Opened in mini window",
+          pickStartFirst: "Please pick a start time first",
+          emptyCopyToast: "Nothing to copy yet",
+          duplicateToast: "⚠ This time slot is already in the list",
+          manualBadge: "✎ Edited",
+          overwriteMsg: "You have manual edits. Overwrite with the updated list?",
+          btnOverwrite: "Overwrite",
+          btnKeepManual: "Keep edits",
           copiedToast: "📋 Copied to clipboard",
-          undoToast: "⎌ Last line undone",
+          undoToast: "⎌ Removed last added slot",
           clearedToast: "✕ Cleared all",
           countBadge: (n) => `${n} slots`,
           introText: "Please let me know if any of the following times work for you:",
@@ -762,10 +1111,15 @@
         lang: "ja",
         theme: "terminal",
         currentCalYear: 0,
-        currentCalMonth: 0, // 0-indexed
-        selectedDate: null,  // Date instance
-        startTime: null,     // string e.g. "10:00"
-        slotsList: []        // Array of { date: Date, start: "HH:MM", end: "HH:MM" }
+        currentCalMonth: 0,
+        selectedDate: null,
+        startTime: null,
+        slotsList: [],       // Array of { id: number, date: Date, start: "HH:MM", end: "HH:MM" }
+        nextSlotId: 1,
+        isManuallyEdited: false,
+        commTool: "none",
+        commDetails: { meet: "", zoom: "", phone: "", mail: "" },
+        fontScale: 1.0
       };
 
       // Generate time series: 08:00 to 19:00 (30-min intervals)
@@ -789,6 +1143,25 @@
         return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
       }
 
+      function dateKey(d) {
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, "0");
+        const day = String(d.getDate()).padStart(2, "0");
+        return `${y}${m}${day}`;
+      }
+
+      function sortSlotsChronologically() {
+        STATE.slotsList.sort((a, b) => {
+          const da = dateKey(a.date);
+          const db = dateKey(b.date);
+          if (da !== db) return da.localeCompare(db);
+          const sa = timeToMinutes(a.start);
+          const sb = timeToMinutes(b.start);
+          if (sa !== sb) return sa - sb;
+          return timeToMinutes(a.end) - timeToMinutes(b.end);
+        });
+      }
+
       // --------------------------------------------------------------------------
       // DOM Selectors
       // --------------------------------------------------------------------------
@@ -806,13 +1179,30 @@
         btnCopy: document.getElementById("btnCopy"),
         btnUndo: document.getElementById("btnUndo"),
         btnClear: document.getElementById("btnClear"),
+        btnPopout: document.getElementById("btnPopout"),
+        btnPopoutText: document.getElementById("btnPopoutText"),
         chkIntroOutro: document.getElementById("chkIntroOutro"),
         chkIncludeDow: document.getElementById("chkIncludeDow"),
         chkShortFormat: document.getElementById("chkShortFormat"),
         slotCountBadge: document.getElementById("slotCountBadge"),
+        manualEditBadge: document.getElementById("manualEditBadge"),
+        overwriteBanner: document.getElementById("overwriteBanner"),
+        overwriteMsg: document.getElementById("overwriteMsg"),
+        btnConfirmOverwrite: document.getElementById("btnConfirmOverwrite"),
+        btnKeepManual: document.getElementById("btnKeepManual"),
         toast: document.getElementById("toast"),
         langBtns: document.querySelectorAll("#langSwitch button"),
-        themeBtns: document.querySelectorAll("#themeSwitch button")
+        themeBtns: document.querySelectorAll("#themeSwitch button"),
+        durBtns: document.querySelectorAll(".quick-durations button"),
+        commRadios: document.querySelectorAll('input[name="commTool"]'),
+        commRadioLabels: document.querySelectorAll("#commRadios .comm-radio-label"),
+        commDetailRow: document.getElementById("commDetailRow"),
+        commDetailInput: document.getElementById("commDetailInput"),
+        btnClearCommDetail: document.getElementById("btnClearCommDetail"),
+        commSavedTag: document.getElementById("commSavedTag"),
+        btnFontDec: document.getElementById("btnFontDec"),
+        btnFontReset: document.getElementById("btnFontReset"),
+        btnFontInc: document.getElementById("btnFontInc")
       };
 
       // --------------------------------------------------------------------------
@@ -825,11 +1215,22 @@
         clearTimeout(toastTimer);
         toastTimer = setTimeout(() => {
           els.toast.classList.remove("show");
-        }, 1800);
+        }, 2000);
       }
 
       // --------------------------------------------------------------------------
-      // Formatting Engine (Option B: Business Bullet Formatting + EN support)
+      // Manual Edit Guard Helpers
+      // --------------------------------------------------------------------------
+      function setManualEdited(flag) {
+        STATE.isManuallyEdited = flag;
+        els.manualEditBadge.classList.toggle("visible", flag);
+        if (!flag) {
+          els.overwriteBanner.classList.remove("visible");
+        }
+      }
+
+      // --------------------------------------------------------------------------
+      // Formatting Engine
       // --------------------------------------------------------------------------
       function formatSlotLine(slot) {
         const d = slot.date;
@@ -843,29 +1244,74 @@
         const useDow = els.chkIncludeDow.checked;
 
         if (STATE.lang === "ja") {
-          let datePart = "";
-          if (useShort) {
-            datePart = `${month}/${date}`;
-          } else {
-            datePart = `${year}年${month}月${date}日`;
-          }
-          if (useDow) {
-            datePart += `(${dowStr})`;
-          }
+          let datePart = useShort ? `${month}/${date}` : `${year}年${month}月${date}日`;
+          if (useDow) datePart += `(${dowStr})`;
           return `・${datePart} ${slot.start}～${slot.end}`;
         } else {
-          // English Format: e.g. - Tue, Nov 17, 2026: 10:00 - 11:30
           const mStr = DICT.en.months[d.getMonth()];
-          let datePart = "";
-          if (useShort) {
-            datePart = `${mStr} ${date}`;
-          } else {
-            datePart = `${mStr} ${date}, ${year}`;
-          }
-          if (useDow) {
-            datePart = `${dowStr}, ${datePart}`;
-          }
+          let datePart = useShort ? `${mStr} ${date}` : `${mStr} ${date}, ${year}`;
+          if (useDow) datePart = `${dowStr}, ${datePart}`;
           return `- ${datePart}: ${slot.start} - ${slot.end}`;
+        }
+      }
+
+      function loadCommDetails() {
+        try {
+          const raw = window.localStorage.getItem(COMM_STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === "object") {
+              ["meet", "zoom", "phone", "mail"].forEach((key) => {
+                if (typeof parsed[key] === "string") {
+                  STATE.commDetails[key] = parsed[key];
+                }
+              });
+            }
+          }
+        } catch (e) { /* ignore storage errors */ }
+      }
+
+      function saveCommDetails() {
+        try {
+          window.localStorage.setItem(COMM_STORAGE_KEY, JSON.stringify(STATE.commDetails));
+        } catch (e) { /* ignore storage errors */ }
+      }
+
+      function syncCommUI() {
+        const tool = STATE.commTool;
+        const d = DICT[STATE.lang];
+
+        els.commRadios.forEach((radio) => {
+          const checked = radio.value === tool;
+          radio.checked = checked;
+          if (radio.parentElement) {
+            radio.parentElement.classList.toggle("active", checked);
+          }
+        });
+
+        if (tool === "none") {
+          els.commDetailRow.classList.remove("visible");
+          els.commSavedTag.style.display = "none";
+        } else {
+          els.commDetailRow.classList.add("visible");
+          const val = STATE.commDetails[tool] || "";
+          els.commDetailInput.value = val;
+          els.commDetailInput.placeholder = d.commPlaceholders[tool] || "";
+          els.commSavedTag.textContent = d.commSaved;
+          els.commSavedTag.style.display = val.trim() ? "inline-block" : "none";
+        }
+      }
+
+      function formatCommLine() {
+        if (STATE.commTool === "none") return "";
+        const d = DICT[STATE.lang];
+        const name = d.commNames[STATE.commTool] || STATE.commTool;
+        const detail = (STATE.commDetails[STATE.commTool] || "").trim();
+
+        if (STATE.lang === "ja") {
+          return detail ? `${d.commPrefix}${name}: ${detail}` : `${d.commPrefix}${name}`;
+        } else {
+          return detail ? `${d.commPrefix}${name} - ${detail}` : `${d.commPrefix}${name}`;
         }
       }
 
@@ -876,18 +1322,28 @@
 
         const lines = STATE.slotsList.map(formatSlotLine);
         const slotText = lines.join("\n");
+        const commLine = formatCommLine();
+        const bodyText = commLine ? `${slotText}\n\n${commLine}` : slotText;
 
         if (!els.chkIntroOutro.checked) {
-          return slotText;
+          return bodyText;
         }
 
         const d = DICT[STATE.lang];
-        return `${d.introText}\n\n${slotText}\n\n${d.outroText}`;
+        return `${d.introText}\n\n${bodyText}\n\n${d.outroText}`;
       }
 
-      function refreshOutputBox() {
-        els.outputBox.value = buildFullText();
+      function refreshOutputBox(forceOverwrite = false) {
         els.slotCountBadge.textContent = DICT[STATE.lang].countBadge(STATE.slotsList.length);
+
+        if (STATE.isManuallyEdited && !forceOverwrite) {
+          // Protect manual edits: show in-page confirmation bar instead of silently clobbering
+          els.overwriteBanner.classList.add("visible");
+          return;
+        }
+
+        els.outputBox.value = buildFullText();
+        setManualEdited(false);
       }
 
       // --------------------------------------------------------------------------
@@ -906,7 +1362,6 @@
 
         els.calGrid.innerHTML = "";
 
-        // Render Day-of-week headers
         dDict.dow.forEach((dName, idx) => {
           const el = document.createElement("div");
           el.className = "cal-dow";
@@ -919,7 +1374,6 @@
         const firstDayDow = new Date(y, m, 1).getDay();
         const daysInMonth = new Date(y, m + 1, 0).getDate();
 
-        // Leading empty slots
         for (let i = 0; i < firstDayDow; i++) {
           const empty = document.createElement("div");
           empty.className = "cal-day empty";
@@ -936,6 +1390,9 @@
           btn.textContent = d;
 
           const cellDate = new Date(y, m, d);
+          const dow = cellDate.getDay();
+          if (dow === 6) btn.classList.add("sat");
+          if (dow === 0) btn.classList.add("sun");
 
           if (isCurrentMonth && today.getDate() === d) {
             btn.classList.add("today");
@@ -977,7 +1434,6 @@
       // --------------------------------------------------------------------------
       function renderTimeSlots() {
         els.slotsGrid.innerHTML = "";
-        const startMins = STATE.startTime ? timeToMinutes(STATE.startTime) : null;
 
         TIME_STEPS.forEach((slotTime) => {
           const btn = document.createElement("button");
@@ -1015,23 +1471,19 @@
       function handleSlotClick(clickedTime) {
         Sound.click();
 
-        // 1st Tap: Start time selection
         if (!STATE.startTime) {
           STATE.startTime = clickedTime;
           renderTimeSlots();
           return;
         }
 
-        // 2nd Tap: Evaluate end time
         const startM = timeToMinutes(STATE.startTime);
         const endM = timeToMinutes(clickedTime);
 
         if (endM <= startM) {
-          // Rule: If clicking earlier or same time, treat as new start time
           STATE.startTime = clickedTime;
           renderTimeSlots();
         } else {
-          // Success: Commit pair into slot array
           commitSlot(STATE.startTime, clickedTime);
           STATE.startTime = null;
           renderTimeSlots();
@@ -1039,20 +1491,33 @@
       }
 
       function commitSlot(start, end) {
-        STATE.slotsList.push({
+        const targetKey = dateKey(STATE.selectedDate);
+        const isDuplicate = STATE.slotsList.some(
+          (s) => dateKey(s.date) === targetKey && s.start === start && s.end === end
+        );
+
+        if (isDuplicate) {
+          showToast(DICT[STATE.lang].duplicateToast);
+          return;
+        }
+
+        const newSlot = {
+          id: STATE.nextSlotId++,
           date: new Date(STATE.selectedDate),
           start,
           end
-        });
+        };
+
+        STATE.slotsList.push(newSlot);
+        sortSlotsChronologically();
         Sound.success();
         refreshOutputBox();
-        showToast(`+ ${formatSlotLine(STATE.slotsList[STATE.slotsList.length - 1])}`);
+        showToast(`+ ${formatSlotLine(newSlot)}`);
       }
 
-      // Quick Duration Shortcut Buttons
       function applyQuickDuration(extraMinutes) {
         if (!STATE.startTime) {
-          showToast("開始時間を先に選択してください (Pick start time first)");
+          showToast(DICT[STATE.lang].pickStartFirst);
           return;
         }
         const startM = timeToMinutes(STATE.startTime);
@@ -1062,6 +1527,97 @@
         commitSlot(STATE.startTime, endTime);
         STATE.startTime = null;
         renderTimeSlots();
+      }
+
+      // --------------------------------------------------------------------------
+      // Popup Mini-Window Extraction
+      // --------------------------------------------------------------------------
+      function saveTransferState() {
+        try {
+          const payload = {
+            lang: STATE.lang,
+            theme: STATE.theme,
+            chkIntro: els.chkIntroOutro.checked,
+            chkDow: els.chkIncludeDow.checked,
+            chkShort: els.chkShortFormat.checked,
+            commTool: STATE.commTool,
+            slots: STATE.slotsList.map((s) => ({
+              id: s.id,
+              ts: s.date.getTime(),
+              start: s.start,
+              end: s.end
+            })),
+            manualText: STATE.isManuallyEdited ? els.outputBox.value : null
+          };
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        } catch (e) { /* sandbox or private mode fallback */ }
+      }
+
+      function restoreTransferStateIfPopup() {
+        let isPopup = false;
+        try {
+          isPopup = Boolean(window.opener && window.opener !== window);
+        } catch (e) {
+          isPopup = false;
+        }
+
+        if (isPopup) {
+          els.btnPopout.style.display = "none";
+          try {
+            const raw = window.localStorage.getItem(STORAGE_KEY);
+            if (raw) {
+              const data = JSON.parse(raw);
+              window.localStorage.removeItem(STORAGE_KEY);
+              if (data.theme) STATE.theme = data.theme;
+              if (data.lang) STATE.lang = data.lang;
+              if (typeof data.chkIntro === "boolean") els.chkIntroOutro.checked = data.chkIntro;
+              if (typeof data.chkDow === "boolean") els.chkIncludeDow.checked = data.chkDow;
+              if (typeof data.chkShort === "boolean") els.chkShortFormat.checked = data.chkShort;
+              if (typeof data.commTool === "string") STATE.commTool = data.commTool;
+              if (Array.isArray(data.slots)) {
+                STATE.slotsList = data.slots.map((s) => ({
+                  id: s.id || STATE.nextSlotId++,
+                  date: new Date(s.ts),
+                  start: s.start,
+                  end: s.end
+                }));
+                const maxId = STATE.slotsList.reduce((acc, s) => Math.max(acc, s.id), 0);
+                STATE.nextSlotId = maxId + 1;
+                sortSlotsChronologically();
+              }
+              if (typeof data.manualText === "string") {
+                els.outputBox.value = data.manualText;
+                setManualEdited(true);
+              }
+            }
+          } catch (e) { /* ignore storage errors */ }
+        }
+      }
+
+      function openAsPopup() {
+        Sound.click();
+        saveTransferState();
+
+        const width = 420;
+        const height = 740;
+        const left = Math.max(0, window.screenX + window.outerWidth - width - 24);
+        const top = Math.max(0, window.screenY + 40);
+        const features = `popup=yes,width=${width},height=${height},left=${left},top=${top},resizable=yes,scrollbars=yes`;
+
+        let win = null;
+        try {
+          win = window.open(window.location.href, "TimeSlotDispatcherMini", features);
+        } catch (e) {
+          win = null;
+        }
+
+        if (!win || win.closed) {
+          showToast(DICT[STATE.lang].popoutBlocked);
+          return;
+        }
+
+        win.focus();
+        showToast(DICT[STATE.lang].popoutOpened);
       }
 
       // --------------------------------------------------------------------------
@@ -1084,6 +1640,30 @@
         document.getElementById("btnUndoText").textContent = d.undo;
         document.getElementById("btnClearText").textContent = d.clear;
         els.btnCancelSelection.textContent = d.cancel;
+        els.btnPopoutText.textContent = d.popout;
+        els.btnPopout.title = d.popoutTitle;
+        els.btnFontDec.title = d.fontDecTitle;
+        els.btnFontReset.title = d.fontResetTitle;
+        els.btnFontInc.title = d.fontIncTitle;
+        els.outputBox.placeholder = d.placeholder;
+        els.manualEditBadge.textContent = d.manualBadge;
+        els.overwriteMsg.textContent = d.overwriteMsg;
+        els.btnConfirmOverwrite.textContent = d.btnOverwrite;
+        els.btnKeepManual.textContent = d.btnKeepManual;
+        document.getElementById("lblCommTitle").textContent = d.commTitle;
+        document.getElementById("lblCommNone").textContent = d.commNone;
+        syncCommUI();
+
+        els.durBtns.forEach((btn) => {
+          const mins = parseInt(btn.dataset.dur, 10);
+          if (d.durLabels[mins]) {
+            btn.textContent = d.durLabels[mins];
+          }
+        });
+
+        els.langBtns.forEach((b) => {
+          b.classList.toggle("active", b.dataset.lang === lang);
+        });
 
         renderCalendar();
         updateSelectedDateDisplay();
@@ -1094,12 +1674,58 @@
       function applyTheme(theme) {
         STATE.theme = theme;
         document.body.dataset.theme = theme;
+        els.themeBtns.forEach((b) => {
+          b.classList.toggle("active", b.dataset.theme === theme);
+        });
+      }
+
+      function loadFontScale() {
+        try {
+          const raw = window.localStorage.getItem(FONT_STORAGE_KEY);
+          if (raw !== null) {
+            const val = parseFloat(raw);
+            if (!Number.isNaN(val) && val >= 0.8 && val <= 1.5) {
+              STATE.fontScale = Math.round(val * 10) / 10;
+            }
+          }
+        } catch (e) { /* ignore storage errors */ }
+      }
+
+      function applyFontScale(scale, persist = true) {
+        const clamped = Math.min(1.5, Math.max(0.8, Math.round(scale * 10) / 10));
+        STATE.fontScale = clamped;
+        document.documentElement.style.setProperty("--font-scale", String(clamped));
+        els.btnFontReset.textContent = `${Math.round(clamped * 100)}%`;
+        if (persist) {
+          try {
+            window.localStorage.setItem(FONT_STORAGE_KEY, String(clamped));
+          } catch (e) { /* ignore storage errors */ }
+        }
       }
 
       // --------------------------------------------------------------------------
       // Event Listeners Initialization
       // --------------------------------------------------------------------------
       function initEvents() {
+        // Font Size Adjuster
+        els.btnFontDec.addEventListener("click", () => {
+          Sound.click();
+          applyFontScale(STATE.fontScale - 0.1, true);
+        });
+
+        els.btnFontInc.addEventListener("click", () => {
+          Sound.click();
+          applyFontScale(STATE.fontScale + 0.1, true);
+        });
+
+        els.btnFontReset.addEventListener("click", () => {
+          Sound.click();
+          applyFontScale(1.0, true);
+        });
+
+        // Pop-out Mini Window
+        els.btnPopout.addEventListener("click", openAsPopup);
+
         // Month Navigation
         els.btnPrevMonth.addEventListener("click", () => {
           Sound.click();
@@ -1162,37 +1788,68 @@
           renderTimeSlots();
         });
 
-        // Quick Duration Buttons (+30m, +45m, +60m, +90m)
-        document.querySelectorAll(".quick-durations button").forEach((btn) => {
+        // Quick Duration Buttons
+        els.durBtns.forEach((btn) => {
           btn.addEventListener("click", () => {
             const mins = parseInt(btn.dataset.dur, 10);
             applyQuickDuration(mins);
           });
         });
 
+        // Detect Manual Edit in Textarea
+        els.outputBox.addEventListener("input", () => {
+          const generated = buildFullText();
+          const edited = els.outputBox.value !== generated;
+          setManualEdited(edited);
+        });
+
+        // Overwrite Guard Actions
+        els.btnConfirmOverwrite.addEventListener("click", () => {
+          Sound.click();
+          refreshOutputBox(true);
+        });
+
+        els.btnKeepManual.addEventListener("click", () => {
+          Sound.click();
+          els.overwriteBanner.classList.remove("visible");
+        });
+
         // Clipboard Copy
         els.btnCopy.addEventListener("click", () => {
           const val = els.outputBox.value.trim();
           if (!val) {
-            showToast("テキストが空です (Empty text)");
+            showToast(DICT[STATE.lang].emptyCopyToast);
             return;
           }
-          navigator.clipboard.writeText(val).then(() => {
-            Sound.success();
-            showToast(DICT[STATE.lang].copiedToast);
-          }).catch(() => {
-            // Fallback execCommand
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(val).then(() => {
+              Sound.success();
+              showToast(DICT[STATE.lang].copiedToast);
+            }).catch(() => {
+              els.outputBox.select();
+              document.execCommand("copy");
+              Sound.success();
+              showToast(DICT[STATE.lang].copiedToast);
+            });
+          } else {
             els.outputBox.select();
             document.execCommand("copy");
+            Sound.success();
             showToast(DICT[STATE.lang].copiedToast);
-          });
+          }
         });
 
-        // Undo Last Line
+        // Undo Most Recently Added Slot (works cleanly even after chronological sort)
         els.btnUndo.addEventListener("click", () => {
           if (STATE.slotsList.length === 0) return;
           Sound.click();
-          STATE.slotsList.pop();
+          let latestIdx = 0;
+          for (let i = 1; i < STATE.slotsList.length; i++) {
+            if (STATE.slotsList[i].id > STATE.slotsList[latestIdx].id) {
+              latestIdx = i;
+            }
+          }
+          STATE.slotsList.splice(latestIdx, 1);
           refreshOutputBox();
           showToast(DICT[STATE.lang].undoToast);
         });
@@ -1204,7 +1861,7 @@
           STATE.slotsList = [];
           STATE.startTime = null;
           renderTimeSlots();
-          refreshOutputBox();
+          refreshOutputBox(true);
           showToast(DICT[STATE.lang].clearedToast);
         });
 
@@ -1216,12 +1873,42 @@
           });
         });
 
+        // Communication Tool Radio Switches
+        els.commRadios.forEach((radio) => {
+          radio.addEventListener("change", () => {
+            Sound.click();
+            STATE.commTool = radio.value;
+            syncCommUI();
+            refreshOutputBox();
+          });
+        });
+
+        // Communication Detail Input (Auto-save to localStorage)
+        els.commDetailInput.addEventListener("input", () => {
+          const tool = STATE.commTool;
+          if (tool === "none") return;
+          STATE.commDetails[tool] = els.commDetailInput.value;
+          saveCommDetails();
+          els.commSavedTag.style.display = els.commDetailInput.value.trim() ? "inline-block" : "none";
+          refreshOutputBox();
+        });
+
+        // Clear Communication Detail
+        els.btnClearCommDetail.addEventListener("click", () => {
+          const tool = STATE.commTool;
+          if (tool === "none") return;
+          Sound.click();
+          STATE.commDetails[tool] = "";
+          els.commDetailInput.value = "";
+          saveCommDetails();
+          els.commSavedTag.style.display = "none";
+          refreshOutputBox();
+        });
+
         // Header Language Buttons
         els.langBtns.forEach((btn) => {
           btn.addEventListener("click", () => {
             Sound.click();
-            els.langBtns.forEach((b) => b.classList.remove("active"));
-            btn.classList.add("active");
             applyLanguage(btn.dataset.lang);
           });
         });
@@ -1230,8 +1917,6 @@
         els.themeBtns.forEach((btn) => {
           btn.addEventListener("click", () => {
             Sound.click();
-            els.themeBtns.forEach((b) => b.classList.remove("active"));
-            btn.classList.add("active");
             applyTheme(btn.dataset.theme);
           });
         });
@@ -1246,9 +1931,13 @@
         STATE.currentCalYear = now.getFullYear();
         STATE.currentCalMonth = now.getMonth();
 
+        loadCommDetails();
+        loadFontScale();
         initEvents();
-        applyTheme("terminal"); // Default: King Jim Terminal Mode
-        applyLanguage("ja");
+        restoreTransferStateIfPopup();
+        applyFontScale(STATE.fontScale, false);
+        applyTheme(STATE.theme);
+        applyLanguage(STATE.lang);
       }
 
       bootstrap();
