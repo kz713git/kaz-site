@@ -1,773 +1,167 @@
-
 <!doctype html>
 <html lang="ja">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
   <title>Lab — Kazuyuki Igeta</title>
   <style>
     :root {
-      --bg: #f7f8f5;
-      --surface: #ffffff;
-      --surface-subtle: #f0f2ed;
-      --border: #e2e5dc;
-      --border-hover: #1f5c49;
-      --text-main: #1a1d1a;
-      --text-muted: #60675f;
-      --accent: #1f5c49;
-      --accent-soft: rgba(31, 92, 73, 0.08);
-      --accent-glow: rgba(31, 92, 73, 0.2);
-      --card-glow-radius: 60px;
-      --card-glow-halo-radius: 110px;
-      --star-active: #d97706;
-      --tag-bg: #eaede6;
+      color-scheme: dark;
+      --bg: #0b1113;
+      --surface: #121b1e;
+      --surface-subtle: #192528;
+      --border: #2a3a3d;
+      --border-hover: #81d8d0;
+      --text-main: #e8f1f0;
+      --text-muted: #a1b5b4;
+      --accent: #81d8d0;
+      --accent-soft: rgba(129, 216, 208, .1);
+      --accent-glow: rgba(129, 216, 208, .24);
+      --star-active: #f3c779;
+      --tag-bg: #1b2a2c;
       --radius: 12px;
-      --shadow-sm: 0 1px 3px rgba(0,0,0,0.04);
-      --shadow-md: 0 4px 12px -2px rgba(31, 92, 73, 0.08);
+      --shadow-sm: 0 2px 8px rgba(0, 0, 0, .18);
+      --shadow-md: 0 8px 24px rgba(0, 0, 0, .32);
       --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Yu Gothic", sans-serif;
     }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
-    body {
-      background-color: var(--bg);
-      color: var(--text-main);
-      font-family: var(--font-sans);
-      line-height: 1.6;
-      padding: 40px 20px 80px;
-    }
-
-    .container {
-      max-width: 960px;
-      margin: 0 auto;
-    }
-
-    /* Header */
-    header {
-      margin-bottom: 32px;
-      padding-bottom: 24px;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .top-nav {
-      margin-bottom: 16px;
-    }
-
-    .back-link {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      color: var(--accent);
-      text-decoration: none;
-      font-size: 0.9rem;
-      font-weight: 500;
-      transition: transform 0.15s ease;
-    }
-
-    .back-link:hover {
-      transform: translateX(-3px);
-    }
-
-    .header-title-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      flex-wrap: wrap;
-      gap: 12px;
-    }
-
-    h1 {
-      font-size: clamp(2.4rem, 6vw, 3.6rem);
-      font-weight: 700;
-      letter-spacing: -0.04em;
-      line-height: 1.05;
-      color: var(--text-main);
-    }
-
-    .subtitle {
-      color: var(--text-muted);
-      font-size: 1.05rem;
-      margin-top: 6px;
-    }
-
-    .counter {
-      font-family: var(--font-mono);
-      font-size: 0.85rem;
-      color: var(--text-muted);
-      background: var(--tag-bg);
-      padding: 4px 10px;
-      border-radius: 20px;
-      border: 1px solid var(--border);
-    }
-
-    /* Controls Bar */
-    .controls {
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-      margin-bottom: 28px;
-    }
-
-    @media (min-width: 640px) {
-      .controls {
-        flex-direction: row;
-        align-items: center;
-        justify-content: space-between;
-      }
-    }
-
-    .search-box {
-      position: relative;
-      flex: 1;
-      max-width: 420px;
-    }
-
-    .search-input {
-      width: 100%;
-      padding: 10px 14px 10px 38px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text-main);
-      font-size: 0.95rem;
-      font-family: inherit;
-      outline: none;
-      transition: all 0.2s ease;
-      box-shadow: var(--shadow-sm);
-    }
-
-    .search-input:focus {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 3px var(--accent-glow);
-    }
-
-    .search-icon {
-      position: absolute;
-      left: 12px;
-      top: 50%;
-      transform: translateY(-50%);
-      color: var(--text-muted);
-      pointer-events: none;
-    }
-
-    .kbd-hint {
-      position: absolute;
-      right: 10px;
-      top: 50%;
-      transform: translateY(-50%);
-      font-family: var(--font-mono);
-      font-size: 0.75rem;
-      background: var(--surface-subtle);
-      border: 1px solid var(--border);
-      padding: 2px 6px;
-      border-radius: 4px;
-      color: var(--text-muted);
-      pointer-events: none;
-    }
-
-    .filter-group {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      align-items: center;
-    }
-
-    .filter-btn {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      color: var(--text-muted);
-      padding: 6px 14px;
-      border-radius: 20px;
-      font-size: 0.85rem;
-      font-weight: 500;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-
-    .filter-btn:hover {
-      border-color: var(--accent);
-      color: var(--accent);
-    }
-
-    .filter-btn.active {
-      background: var(--accent);
-      color: #ffffff;
-      border-color: var(--accent);
-    }
-
-    .view-toggle {
-      display: inline-flex;
-      background: var(--surface-subtle);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 2px;
-    }
-
-    .view-btn {
-      background: transparent;
-      border: none;
-      padding: 6px 10px;
-      border-radius: 6px;
-      cursor: pointer;
-      color: var(--text-muted);
-      display: flex;
-      align-items: center;
-      transition: all 0.15s ease;
-    }
-
-    .view-btn.active {
-      background: var(--surface);
-      color: var(--accent);
-      box-shadow: var(--shadow-sm);
-    }
-
-    /* Grid Layout */
-    .lab-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-      gap: 16px;
-    }
-
-    .lab-grid.list-view {
-      grid-template-columns: 1fr;
-      gap: 8px;
-    }
-
-    /* Card */
-    .card {
-      --card-border-color: var(--border);
-      --card-pointer-x: 50%;
-      --card-pointer-y: 50%;
-      border: 2px solid transparent;
-      border-radius: var(--radius);
-      padding: 17px 19px;
-      text-decoration: none;
-      color: inherit;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      transition: transform 0.15s ease, box-shadow 0.15s ease;
-      position: relative;
-      isolation: isolate;
-      box-shadow: var(--shadow-sm);
-      min-height: 130px;
-      background:
-        linear-gradient(var(--surface), var(--surface)) padding-box,
-        linear-gradient(var(--card-border-color), var(--card-border-color)) border-box;
-      --card-glow-effect: radial-gradient(circle var(--card-glow-radius) at
-        var(--card-pointer-x) var(--card-pointer-y),
-        rgba(100, 220, 255, 0.95),
-        rgba(31, 92, 73, 0.8) 28%,
-        transparent 72%);
-    }
-
-    .card::after {
-      content: "";
-      position: absolute;
-      inset: -4px;
-      z-index: -1;
-      border-radius: calc(var(--radius) + 4px);
-      background: radial-gradient(circle var(--card-glow-halo-radius) at
-        calc(var(--card-pointer-x) + 4px) calc(var(--card-pointer-y) + 4px),
-        rgba(100, 220, 255, 0.5),
-        rgba(100, 220, 255, 0.2) 35%,
-        transparent 72%);
-      filter: blur(14px);
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.15s ease;
-    }
-
-    .card:is(:hover, :focus-visible) {
-      --card-border-color: var(--border-hover);
-      background:
-        linear-gradient(var(--surface), var(--surface)) padding-box,
-        var(--card-glow-effect),
-        linear-gradient(var(--card-border-color), var(--card-border-color)) border-box;
-    }
-
-    .card:is(:hover, :focus-visible)::after {
-      opacity: 0.9;
-    }
-
-    .list-view .card {
-      min-height: auto;
-      flex-direction: row;
-      align-items: center;
-      padding: 11px 17px;
-      gap: 16px;
-    }
-
-    .card:hover {
-      transform: translateY(-2px);
-      box-shadow: var(--shadow-md);
-    }
-
-    .list-view .card:hover {
-      transform: translateX(3px);
-    }
-
-    .card-main {
-      flex: 1;
-    }
-
-    .card-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      margin-bottom: 6px;
-    }
-
-    .card-title {
-      font-size: 1.05rem;
-      font-weight: 600;
-      color: var(--text-main);
-      letter-spacing: -0.01em;
-      line-height: 1.35;
-      padding-right: 28px;
-    }
-
-    .list-view .card-title {
-      font-size: 0.98rem;
-      padding-right: 0;
-      min-width: 280px;
-    }
-
-    .card:hover .card-title {
-      color: var(--accent);
-    }
-
-    .card-desc {
-      font-size: 0.82rem;
-      color: var(--text-muted);
-      line-height: 1.45;
-    }
-
-    .list-view .card-desc {
-      flex: 1;
-    }
-
-    .card-footer {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-top: 14px;
-      font-size: 0.75rem;
-      font-family: var(--font-mono);
-      color: var(--text-muted);
-    }
-
-    .list-view .card-footer {
-      margin-top: 0;
-      gap: 12px;
-      flex-shrink: 0;
-    }
-
-    .tag {
-      background: var(--tag-bg);
-      color: var(--text-muted);
-      padding: 2px 8px;
-      border-radius: 4px;
-      font-weight: 500;
-      letter-spacing: 0.02em;
-    }
-
-    .pin-btn {
-      position: absolute;
-      top: 14px;
-      right: 14px;
-      background: transparent;
-      border: none;
-      cursor: pointer;
-      color: var(--border);
-      padding: 4px;
-      line-height: 1;
-      transition: color 0.15s ease, transform 0.15s ease;
-      z-index: 2;
-    }
-
-    .list-view .pin-btn {
-      position: static;
-      order: -1;
-    }
-
-    .pin-btn:hover {
-      color: var(--star-active);
-      transform: scale(1.15);
-    }
-
-    .pin-btn.pinned {
-      color: var(--star-active);
-    }
-
-    .empty-state {
-      text-align: center;
-      padding: 60px 20px;
-      color: var(--text-muted);
-      grid-column: 1 / -1;
-      font-size: 0.95rem;
-    }
-
-    /* Footer */
-    footer {
-      margin-top: 60px;
-      padding-top: 24px;
-      border-top: 1px solid var(--border);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      color: var(--text-muted);
-      font-size: 0.85rem;
-      font-family: var(--font-mono);
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { min-height: 100vh; background: radial-gradient(ellipse at 82% 0%, #142426 0, var(--bg) 42rem); color: var(--text-main); font-family: var(--font-sans); line-height: 1.6; padding: 40px 20px 80px; }
+    button, input { font: inherit; }
+    .container { max-width: 960px; margin: 0 auto; }
+    header { margin-bottom: 32px; padding-bottom: 24px; border-bottom: 1px solid var(--border); }
+    .top-nav { margin-bottom: 16px; }
+    .back-link { display: inline-flex; align-items: center; gap: 6px; color: var(--accent); text-decoration: none; font-size: .9rem; font-weight: 500; transition: transform .15s ease; }
+    .back-link:hover { transform: translateX(-3px); }
+    .header-title-row { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 12px; }
+    h1 { font-size: clamp(2.4rem, 6vw, 3.6rem); font-weight: 700; letter-spacing: -.04em; line-height: 1.05; }
+    .subtitle { color: var(--text-muted); font-size: 1.05rem; margin-top: 6px; }
+    .counter { font: .85rem var(--font-mono); color: var(--accent); background: var(--surface-subtle); padding: 4px 10px; border-radius: 20px; border: 1px solid var(--border); }
+    .controls { display: flex; flex-direction: column; gap: 16px; margin-bottom: 28px; }
+    @media (min-width: 640px) { .controls { flex-direction: row; align-items: center; justify-content: space-between; } }
+    .search-box { position: relative; flex: 1; max-width: 420px; }
+    .search-input { width: 100%; padding: 10px 38px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text-main); font-size: .95rem; outline: none; box-shadow: var(--shadow-sm); transition: border-color .2s, box-shadow .2s; }
+    .search-input::placeholder { color: #819493; }
+    .search-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+    .search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted); pointer-events: none; }
+    .kbd-hint { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font: .75rem var(--font-mono); background: var(--surface-subtle); border: 1px solid var(--border); padding: 2px 6px; border-radius: 4px; color: var(--text-muted); pointer-events: none; }
+    .filter-group { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .filter-btn { background: var(--surface); border: 1px solid var(--border); color: var(--text-muted); padding: 6px 14px; border-radius: 20px; font-size: .85rem; font-weight: 500; cursor: pointer; transition: all .15s ease; }
+    .filter-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .filter-btn.active { background: var(--accent); color: #09201e; border-color: var(--accent); }
+    .view-toggle { display: inline-flex; background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 8px; padding: 2px; }
+    .view-btn { background: transparent; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; color: var(--text-muted); display: flex; align-items: center; }
+    .view-btn.active { background: var(--surface); color: var(--accent); box-shadow: var(--shadow-sm); }
+    .lab-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+    .lab-grid.list-view { grid-template-columns: 1fr; gap: 8px; }
+    .card { --px: 50%; --py: 50%; border: 1px solid var(--border); border-radius: var(--radius); padding: 17px 19px; text-decoration: none; color: inherit; display: flex; flex-direction: column; justify-content: space-between; transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease; position: relative; isolation: isolate; box-shadow: var(--shadow-sm); min-height: 130px; background: radial-gradient(180px circle at var(--px) var(--py), rgba(129,216,208,.12), transparent 72%), var(--surface); }
+    .card:hover, .card:focus-visible { border-color: var(--accent); outline: none; box-shadow: 0 0 0 1px rgba(129,216,208,.25), var(--shadow-md); }
+    .card:hover { transform: translateY(-2px); }
+    .list-view .card { min-height: auto; flex-direction: row; align-items: center; padding: 11px 17px; gap: 16px; }
+    .list-view .card:hover { transform: translateX(3px); }
+    .card-main { flex: 1; }
+    .card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px; }
+    .card-title { font-size: 1.05rem; font-weight: 600; color: var(--text-main); letter-spacing: -.01em; line-height: 1.35; padding-right: 28px; }
+    .list-view .card-title { font-size: .98rem; padding-right: 0; min-width: 280px; }
+    .card:hover .card-title { color: var(--accent); }
+    .card-desc { font-size: .82rem; color: var(--text-muted); line-height: 1.45; }
+    .list-view .card-desc { flex: 1; }
+    .card-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; font: .75rem var(--font-mono); color: var(--text-muted); }
+    .list-view .card-footer { margin-top: 0; gap: 12px; flex-shrink: 0; }
+    .tag { background: var(--tag-bg); color: var(--text-muted); padding: 2px 8px; border-radius: 4px; font-weight: 500; letter-spacing: .02em; }
+    .pin-btn { position: absolute; top: 14px; right: 14px; background: transparent; border: none; cursor: pointer; color: #526669; padding: 4px; line-height: 1; transition: color .15s ease, transform .15s ease; z-index: 2; }
+    .list-view .pin-btn { position: static; order: -1; }
+    .pin-btn:hover, .pin-btn.pinned { color: var(--star-active); }
+    .pin-btn:hover { transform: scale(1.15); }
+    .empty-state { text-align: center; padding: 60px 20px; color: var(--text-muted); grid-column: 1 / -1; font-size: .95rem; }
+    footer { margin-top: 60px; padding-top: 24px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; color: var(--text-muted); font: .85rem var(--font-mono); }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    @media (max-width: 520px) { body { padding: 28px 16px 56px; } .list-view .card-title { min-width: 0; } .list-view .card { gap: 10px; } }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; } }
   </style>
 </head>
 <body>
-
   <div class="container">
     <header>
-      <div class="top-nav">
-        <a href="/" class="back-link">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
-          Home
-        </a>
-      </div>
-      <div class="header-title-row">
-        <div>
-          <h1>Lab</h1>
-          <p class="subtitle">Small web tools, prototypes, and simulations.</p>
-        </div>
-        <div class="counter" id="itemCount">17 Items</div>
-      </div>
+      <div class="top-nav"><a href="/" class="back-link"><span aria-hidden="true">←</span> Home</a></div>
+      <div class="header-title-row"><div><h1>Lab</h1><p class="subtitle">Small web tools, prototypes, and simulations.</p></div><div class="counter" id="itemCount">18 Items</div></div>
     </header>
-
     <div class="controls">
-      <div class="search-box">
-        <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-        <input type="text" id="searchInput" class="search-input" placeholder="Search experiments..." autocomplete="off" spellcheck="false">
-        <span class="kbd-hint">/</span>
-      </div>
-
-      <div class="filter-group" id="filterGroup">
-        <button class="filter-btn active" data-category="all">All</button>
-        <button class="filter-btn" data-category="visual">Visual &amp; 3D</button>
-        <button class="filter-btn" data-category="tool">Productivity</button>
-        <button class="filter-btn" data-category="sim">Interactive</button>
-      </div>
-
-      <div class="view-toggle">
-        <button class="view-btn active" id="btnGrid" title="Grid View">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
-        </button>
-        <button class="view-btn" id="btnList" title="List View">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
-        </button>
-      </div>
+      <div class="search-box"><span class="search-icon" aria-hidden="true">⌕</span><input type="text" id="searchInput" class="search-input" placeholder="Search experiments..." autocomplete="off" spellcheck="false"><span class="kbd-hint">/</span></div>
+      <div class="filter-group" id="filterGroup"><button class="filter-btn active" data-category="all">All</button><button class="filter-btn" data-category="visual">Visual &amp; 3D</button><button class="filter-btn" data-category="tool">Productivity</button><button class="filter-btn" data-category="sim">Interactive</button></div>
+      <div class="view-toggle"><button class="view-btn active" id="btnGrid" title="Grid View" aria-label="Grid view">▦</button><button class="view-btn" id="btnList" title="List View" aria-label="List view">☷</button></div>
     </div>
-
-    <main class="lab-grid" id="cardGrid">
-      <!-- Generated via JS for sorting & instant filter -->
-    </main>
-
-    <footer>
-      <span>Kazuyuki Igeta &middot; Personal Lab</span>
-      <span>Pure Vanilla &middot; Zero CDN</span>
-    </footer>
+    <main class="lab-grid" id="cardGrid" aria-live="polite"></main>
+    <footer><span>Kazuyuki Igeta &middot; Personal Lab</span><span>Pure Vanilla &middot; Zero CDN</span></footer>
   </div>
-
   <script>
-    // Data registry of your prototypes
     const LAB_DATA = [
-      {
-        id: "shinjuku-train",
-        title: "Shinjuku Train Final",
-        desc: "Interactive final version of the Shinjuku train visualization.",
-        url: "ShinjukuTrain-final.html",
-        category: "sim",
-        tag: "Simulation"
-      },
-      {
-        id: "botanical-fractal",
-        title: "3D Botanical Fractal Engine",
-        desc: "3D generative plant growth & recursive fractal geometry system.",
-        url: "3d_botanical_fractal_engine.html",
-        category: "visual",
-        tag: "WebGL / 3D"
-      },
-      {
-        id: "bell-curve",
-        title: "Bell Curve",
-        desc: "Interactive statistical Gaussian distribution & variance calculator.",
-        url: "Bell%20Curve.html",
-        category: "tool",
-        tag: "Math / Stats"
-      },
-      {
-        id: "fluid-goldfish",
-        title: "Fluid Timer Tank Goldfish — Plants",
-        desc: "Interactive fluid dynamics tank with simulated aquatic life.",
-        url: "fluid_timer_tank_goldfish_v3_2_plants.html",
-        category: "sim",
-        tag: "Canvas / Phys"
-      },
-      {
-        id: "line-art-engine",
-        title: "Circle Line Art Animation Engine",
-        desc: "Algorithmic harmonic circle & line trajectory pattern generator.",
-        url: "index-20260919.html",
-        category: "visual",
-        tag: "Generative"
-      },
-      {
-        id: "matrix-screensaver",
-        title: "Matrix Screensaver",
-        desc: "Retro terminal digital rain glyph particle simulation.",
-        url: "matrix_screensaver(2).html",
-        category: "visual",
-        tag: "Shader / FX"
-      },
-      {
-        id: "morse-learner",
-        title: "Morse Code Learner",
-        desc: "Auditory & visual interactive Morse code training workstation.",
-        url: "morse_code_learner_v4.html",
-        category: "tool",
-        tag: "Audio / Learn"
-      },
-      {
-        id: "ocean-test",
-        title: "Ocean Test (Copy)",
-        desc: "Surface displacement mesh & open water wave kinematics test.",
-        url: "Open%20Ocean%20(Copy).html",
-        category: "visual",
-        tag: "Simulation"
-      },
-      {
-        id: "solar-system",
-        title: "Solar System Depth",
-        desc: "Celestial orbital mechanics & multi-layer depth perspective view.",
-        url: "solar-system-depth-v11.html",
-        category: "visual",
-        tag: "3D / Canvas"
-      },
-      {
-        id: "stargate-webgl",
-        title: "Stargate WebGL Cinema Slit Scan",
-        desc: "Slit-scan spatial warp visualizer inspired by sci-fi cinema.",
-        url: "stargate-webgl-cinema-slit-scan.html",
-        category: "visual",
-        tag: "WebGL"
-      },
-      {
-        id: "river-sim",
-        title: "River Simulation",
-        desc: "Next-gen WebGPU Eulerian water flow & forest current dynamics.",
-        url: "tsumugi_forest_river_webgpu.html",
-        category: "sim",
-        tag: "WebGPU"
-      },
-      {
-        id: "voice-recorder",
-        title: "Voice Recorder",
-        desc: "In-browser microphone capture, spectrum analyzer & audio wave exporter.",
-        url: "web-voice-recorder-v9-app-edition.html",
-        category: "tool",
-        tag: "Audio API"
-      },
-      {
-        id: "continuum-demo",
-        title: "CONTINUUM (MEGA DEMO)",
-        desc: "Comprehensive generative synthesis & state playground showcase.",
-        url: "CONTINUUM.html",
-        category: "sim",
-        tag: "Mega Demo"
-      },
-      {
-        id: "neighbors-office",
-        title: "Neighbors-Office",
-        desc: "Spatial layout simulator for office interaction & proximity dynamics.",
-        url: "Neighbors-Office.html",
-        category: "sim",
-        tag: "Spatial"
-      },
-      {
-        id: "meeting-timer",
-        title: "Meeting Agenda Timer",
-        desc: "Time-discipline engine with auto-pacing per agenda block.",
-        url: "meeting-agenda-timer-v11.html",
-        category: "tool",
-        tag: "Productivity"
-      },
-      {
-        id: "timeslot-dispatcher",
-        title: "Timeslot-Dispatcher",
-        desc: "High-density schedule dispatch & slot assignment coordinator.",
-        url: "timeslot-dispatcher.html",
-        category: "tool",
-        tag: "Scheduler"
-      },
-      {
-        id: "yakushima-v4",
-        title: "Yakushima V4",
-        desc: "Yakushima interactive simulation",
-        url: "yakushima-v4.html",
-        category: "visual",
-        tag: "Interactive"
-      },
-      {
-        id: "inei-raisan-modern",
-        title: "陰翳礼讃 — 現代語訳",
-        desc: "Junichiro Tanizaki’s In Praise of Shadows in modern Japanese, with adjustable themes and text size.",
-        url: "20261130_Inei_Raisan_Modern.html",
-        category: "sim",
-        tag: "Reading"
-      },
-      {
-        id: "circular-partners-analysis-report",
-        title: "Circular Partners — Analysis Report",
-        desc: "経済産業省「サーキュラーパートナーズ」の目標設定データ分析レポート。",
-        url: "20260729%20Circular%20Pertners%20-%20Analysis%20Report.html",
-        category: "visual",
-        tag: "Analysis"
-      }
+      { id: "shinjuku-train", title: "Shinjuku Train Final", desc: "Interactive final version of the Shinjuku train visualization.", url: "ShinjukuTrain-final.html", category: "sim", tag: "Simulation" },
+      { id: "botanical-fractal", title: "3D Botanical Fractal Engine", desc: "3D generative plant growth & recursive fractal geometry system.", url: "3d_botanical_fractal_engine.html", category: "visual", tag: "WebGL / 3D" },
+      { id: "bell-curve", title: "Bell Curve", desc: "Interactive statistical Gaussian distribution & variance calculator.", url: "Bell%20Curve.html", category: "tool", tag: "Math / Stats" },
+      { id: "fluid-goldfish", title: "Fluid Timer Tank Goldfish — Plants", desc: "Interactive fluid dynamics tank with simulated aquatic life.", url: "fluid_timer_tank_goldfish_v3_2_plants.html", category: "sim", tag: "Canvas / Phys" },
+      { id: "line-art-engine", title: "Circle Line Art Animation Engine", desc: "Algorithmic harmonic circle & line trajectory pattern generator.", url: "index-20260919.html", category: "visual", tag: "Generative" },
+      { id: "matrix-screensaver", title: "Matrix Screensaver", desc: "Retro terminal digital rain glyph particle simulation.", url: "matrix_screensaver(2).html", category: "visual", tag: "Shader / FX" },
+      { id: "morse-learner", title: "Morse Code Learner", desc: "Auditory & visual interactive Morse code training workstation.", url: "morse_code_learner_v4.html", category: "tool", tag: "Audio / Learn" },
+      { id: "ocean-test", title: "Ocean Test (Copy)", desc: "Surface displacement mesh & open water wave kinematics test.", url: "Open%20Ocean%20(Copy).html", category: "visual", tag: "Simulation" },
+      { id: "solar-system", title: "Solar System Depth", desc: "Celestial orbital mechanics & multi-layer depth perspective view.", url: "solar-system-depth-v11.html", category: "visual", tag: "3D / Canvas" },
+      { id: "stargate-webgl", title: "Stargate WebGL Cinema Slit Scan", desc: "Slit-scan spatial warp visualizer inspired by sci-fi cinema.", url: "stargate-webgl-cinema-slit-scan.html", category: "visual", tag: "WebGL" },
+      { id: "river-sim", title: "River Simulation", desc: "Next-gen WebGPU Eulerian water flow & forest current dynamics.", url: "tsumugi_forest_river_webgpu.html", category: "sim", tag: "WebGPU" },
+      { id: "voice-recorder", title: "Voice Recorder", desc: "In-browser microphone capture, spectrum analyzer & audio wave exporter.", url: "web-voice-recorder-v9-app-edition.html", category: "tool", tag: "Audio API" },
+      { id: "continuum-demo", title: "CONTINUUM (MEGA DEMO)", desc: "Comprehensive generative synthesis & state playground showcase.", url: "CONTINUUM.html", category: "sim", tag: "Mega Demo" },
+      { id: "neighbors-office", title: "Neighbors-Office", desc: "Spatial layout simulator for office interaction & proximity dynamics.", url: "Neighbors-Office.html", category: "sim", tag: "Spatial" },
+      { id: "meeting-timer", title: "Meeting Agenda Timer", desc: "Time-discipline engine with auto-pacing per agenda block.", url: "meeting-agenda-timer-v11.html", category: "tool", tag: "Productivity" },
+      { id: "timeslot-dispatcher", title: "Timeslot-Dispatcher", desc: "High-density schedule dispatch & slot assignment coordinator.", url: "timeslot-dispatcher.html", category: "tool", tag: "Scheduler" },
+      { id: "yakushima-v4", title: "Yakushima V4", desc: "Yakushima interactive simulation", url: "yakushima-v4.html", category: "visual", tag: "Interactive" },
+      { id: "inei-raisan-modern", title: "陰翳礼讃 — 現代語訳", desc: "Junichiro Tanizaki’s In Praise of Shadows in modern Japanese, with adjustable themes and text size.", url: "20261130_Inei_Raisan_Modern.html", category: "sim", tag: "Reading" },
+      { id: "circular-partners-analysis-report", title: "Circular Partners — Analysis Report", desc: "経済産業省「サーキュラーパートナーズ」の目標設定データ分析レポート。", url: "20260729%20Circular%20Pertners%20-%20Analysis%20Report.html", category: "visual", tag: "Analysis" }
     ];
-
-    // LocalStorage for Pinned items
     const PIN_KEY = "kaz_lab_pins_v1";
-    let pinnedIds = new Set(JSON.parse(localStorage.getItem(PIN_KEY) || "[]"));
-
-    let currentCategory = "all";
-    let searchQuery = "";
-    let isListView = false;
-
-    const gridEl = document.getElementById("cardGrid");
-    const searchInput = document.getElementById("searchInput");
-    const itemCountEl = document.getElementById("itemCount");
-    const filterButtons = document.querySelectorAll(".filter-btn");
-    const btnGrid = document.getElementById("btnGrid");
-    const btnList = document.getElementById("btnList");
-
-    gridEl.addEventListener("pointermove", (event) => {
+    let pinnedIds;
+    try { pinnedIds = new Set(JSON.parse(localStorage.getItem(PIN_KEY) || "[]")); } catch { pinnedIds = new Set(); }
+    let currentCategory = "all", searchQuery = "";
+    const gridEl = document.getElementById("cardGrid"), searchInput = document.getElementById("searchInput"), itemCountEl = document.getElementById("itemCount");
+    const filterButtons = document.querySelectorAll(".filter-btn"), btnGrid = document.getElementById("btnGrid"), btnList = document.getElementById("btnList");
+    gridEl.addEventListener("pointermove", event => {
       const card = event.target.closest(".card");
       if (!card) return;
-
       const bounds = card.getBoundingClientRect();
-      card.style.setProperty("--card-pointer-x", `${event.clientX - bounds.left}px`);
-      card.style.setProperty("--card-pointer-y", `${event.clientY - bounds.top}px`);
+      card.style.setProperty("--px", `${event.clientX - bounds.left}px`);
+      card.style.setProperty("--py", `${event.clientY - bounds.top}px`);
     }, { passive: true });
-
-    function savePins() {
-      localStorage.setItem(PIN_KEY, JSON.stringify([...pinnedIds]));
+    function savePins() { localStorage.setItem(PIN_KEY, JSON.stringify([...pinnedIds])); }
+    function togglePin(id, event) {
+      event.preventDefault(); event.stopPropagation();
+      pinnedIds.has(id) ? pinnedIds.delete(id) : pinnedIds.add(id);
+      savePins(); render();
     }
-
-    function togglePin(id, e) {
-      e.preventDefault();
-      e.stopPropagation();
-      if (pinnedIds.has(id)) {
-        pinnedIds.delete(id);
-      } else {
-        pinnedIds.add(id);
-      }
-      savePins();
-      render();
-    }
-
     function render() {
-      // Filter & Search logic
-      const filtered = LAB_DATA.filter(item => {
-        const matchesCat = (currentCategory === "all") || (item.category === currentCategory);
-        const matchesQuery = !searchQuery ||
-          item.title.toLowerCase().includes(searchQuery) ||
-          item.desc.toLowerCase().includes(searchQuery) ||
-          item.tag.toLowerCase().includes(searchQuery);
-        return matchesCat && matchesQuery;
-      });
-
-      // Sort: pinned first, then natural order
-      filtered.sort((a, b) => {
-        const aPinned = pinnedIds.has(a.id) ? 1 : 0;
-        const bPinned = pinnedIds.has(b.id) ? 1 : 0;
-        return bPinned - aPinned;
-      });
-
+      const filtered = LAB_DATA.filter(item => (currentCategory === "all" || item.category === currentCategory) && (!searchQuery || item.title.toLowerCase().includes(searchQuery) || item.desc.toLowerCase().includes(searchQuery) || item.tag.toLowerCase().includes(searchQuery)));
+      filtered.sort((a, b) => Number(pinnedIds.has(b.id)) - Number(pinnedIds.has(a.id)));
       itemCountEl.textContent = `${filtered.length} / ${LAB_DATA.length} Items`;
-
-      if (filtered.length === 0) {
-        gridEl.innerHTML = `<div class="empty-state">No experiments found matching "${searchQuery}"</div>`;
-        return;
-      }
-
+      if (!filtered.length) { gridEl.innerHTML = `<div class="empty-state">No experiments found matching "${searchQuery}"</div>`; return; }
       gridEl.innerHTML = filtered.map(item => {
-        const isPinned = pinnedIds.has(item.id);
-        return `
-          <a href="${item.url}" class="card">
-            <button class="pin-btn ${isPinned ? 'pinned' : ''}" onclick="togglePin('${item.id}', event)" title="${isPinned ? 'Unpin' : 'Pin to top'}">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="${isPinned ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-              </svg>
-            </button>
-            <div class="card-main">
-              <div class="card-header">
-                <div class="card-title">${item.title}</div>
-              </div>
-              <div class="card-desc">${item.desc}</div>
-            </div>
-            <div class="card-footer">
-              <span class="tag">${item.tag}</span>
-              <span>&rarr;</span>
-            </div>
-          </a>
-        `;
+        const pinned = pinnedIds.has(item.id);
+        return `<a href="${item.url}" class="card">
+          <button class="pin-btn ${pinned ? "pinned" : ""}" onclick="togglePin('${item.id}', event)" title="${pinned ? "Unpin" : "Pin to top"}" aria-label="${pinned ? "Unpin" : "Pin to top"}">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="${pinned ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+          </button>
+          <div class="card-main"><div class="card-header"><div class="card-title">${item.title}</div></div><div class="card-desc">${item.desc}</div></div>
+          <div class="card-footer"><span class="tag">${item.tag}</span><span aria-hidden="true">&rarr;</span></div>
+        </a>`;
       }).join("");
     }
-
-    // Keyboard Hotkey (Press '/' to search)
-    window.addEventListener("keydown", (e) => {
-      if (e.key === "/" && document.activeElement !== searchInput) {
-        e.preventDefault();
-        searchInput.focus();
-        searchInput.select();
-      }
-      if (e.key === "Escape" && document.activeElement === searchInput) {
-        searchInput.value = "";
-        searchQuery = "";
-        searchInput.blur();
-        render();
-      }
+    window.addEventListener("keydown", event => {
+      if (event.key === "/" && document.activeElement !== searchInput) { event.preventDefault(); searchInput.focus(); searchInput.select(); }
+      if (event.key === "Escape" && document.activeElement === searchInput) { searchInput.value = ""; searchQuery = ""; searchInput.blur(); render(); }
     });
-
-    searchInput.addEventListener("input", (e) => {
-      searchQuery = e.target.value.trim().toLowerCase();
-      render();
-    });
-
-    filterButtons.forEach(btn => {
-      btn.addEventListener("click", () => {
-        filterButtons.forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        currentCategory = btn.dataset.category;
-        render();
-      });
-    });
-
-    btnGrid.addEventListener("click", () => {
-      btnGrid.classList.add("active");
-      btnList.classList.remove("active");
-      gridEl.classList.remove("list-view");
-    });
-
-    btnList.addEventListener("click", () => {
-      btnList.classList.add("active");
-      btnGrid.classList.remove("active");
-      gridEl.classList.add("list-view");
-    });
-
-    // Initial render
+    searchInput.addEventListener("input", event => { searchQuery = event.target.value.trim().toLowerCase(); render(); });
+    filterButtons.forEach(button => button.addEventListener("click", () => {
+      filterButtons.forEach(item => item.classList.remove("active")); button.classList.add("active"); currentCategory = button.dataset.category; render();
+    }));
+    btnGrid.addEventListener("click", () => { btnGrid.classList.add("active"); btnList.classList.remove("active"); gridEl.classList.remove("list-view"); });
+    btnList.addEventListener("click", () => { btnList.classList.add("active"); btnGrid.classList.remove("active"); gridEl.classList.add("list-view"); });
     render();
   </script>
 </body>
