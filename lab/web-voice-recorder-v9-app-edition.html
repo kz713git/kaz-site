@@ -1,0 +1,1202 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Web Voice Recorder v9 - App Edition</title>
+  <!-- Lightweight MP3 encoder (lamejs) -->
+  <script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
+  <style>
+    :root {
+      --bg-page: #eef1f5;
+      --bg-card: #ffffff;
+      --bg-group: #fafbfc;
+      --bg-input: #ffffff;
+      --bg-transcript: #ffffff;
+      --bg-transcript-wrap: #f8fafc;
+      --bg-status: #e8f0fe;
+      --bg-btn-mini: #ffffff;
+      --bg-btn-mini-hover: #f0f2f5;
+      --border-card: #c8d1dc;
+      --border-group: #dcdfe6;
+      --border-input: #c4c9d3;
+      --text-main: #333333;
+      --text-title: #1a2736;
+      --text-muted: #555555;
+      --text-label: #444444;
+      --text-status: #2b5c8f;
+      --text-transcript-hdr: #1e4b85;
+      --text-interim: #8c959f;
+      --accent: #2b78e4;
+      --accent-hover: #1b63cc;
+      --rec-red: #d93025;
+      color-scheme: light;
+    }
+
+    body[data-theme="monokai"] {
+      --bg-page: #1e1f1c;
+      --bg-card: #272822;
+      --bg-group: #2f302a;
+      --bg-input: #1e1f1c;
+      --bg-transcript: #1e1f1c;
+      --bg-transcript-wrap: #2f302a;
+      --bg-status: #383a32;
+      --bg-btn-mini: #3e3d32;
+      --bg-btn-mini-hover: #4d4c40;
+      --border-card: #49483e;
+      --border-group: #49483e;
+      --border-input: #5a594e;
+      --text-main: #f8f8f2;
+      --text-title: #a6e22e;
+      --text-muted: #a59f85;
+      --text-label: #f8f8f2;
+      --text-status: #66d9ef;
+      --text-transcript-hdr: #e6db74;
+      --text-interim: #75715e;
+      --accent: #a6e22e;
+      --accent-hover: #8ec720;
+      --rec-red: #f92672;
+      color-scheme: dark;
+    }
+
+    body[data-theme="tsumugi"] {
+      --bg-page: #060a14;
+      --bg-card: #0b1120;
+      --bg-group: #111a2e;
+      --bg-input: #070c18;
+      --bg-transcript: #070c18;
+      --bg-transcript-wrap: #111a2e;
+      --bg-status: #132238;
+      --bg-btn-mini: #17253d;
+      --bg-btn-mini-hover: #1f3354;
+      --border-card: #1e2d4a;
+      --border-group: #1e2d4a;
+      --border-input: #2a3d61;
+      --text-main: #e2e8f0;
+      --text-title: #2dd4bf;
+      --text-muted: #94a3b8;
+      --text-label: #cbd5e1;
+      --text-status: #5eead4;
+      --text-transcript-hdr: #2dd4bf;
+      --text-interim: #64748b;
+      --accent: #0abab5;
+      --accent-hover: #089c98;
+      --rec-red: #e11d48;
+      color-scheme: dark;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      padding: 16px;
+      margin: 0;
+      background: var(--bg-page);
+      color: var(--text-main);
+      display: flex;
+      justify-content: center;
+      transition: background 0.2s, color 0.2s;
+    }
+    body.is-popout {
+      padding: 6px;
+      background: var(--bg-card);
+    }
+    .recorder-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 8px;
+      padding: 14px 16px;
+      width: 100%;
+      max-width: 350px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+    }
+    body.is-popout .recorder-card {
+      border: none;
+      box-shadow: none;
+      padding: 8px 10px;
+      max-width: 100%;
+    }
+    .header-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .header-title {
+      font-size: 14px;
+      font-weight: bold;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      color: var(--text-title);
+      white-space: nowrap;
+    }
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .theme-select {
+      font-size: 11px;
+      padding: 3px 5px;
+      border: 1px solid var(--border-input);
+      background: var(--bg-btn-mini);
+      color: var(--text-main);
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .btn-popout {
+      font-size: 11px;
+      padding: 3px 7px;
+      border: 1px solid var(--border-input);
+      background: var(--bg-btn-mini);
+      border-radius: 4px;
+      cursor: pointer;
+      color: var(--text-status);
+      font-weight: bold;
+      white-space: nowrap;
+    }
+    .btn-popout:hover {
+      background: var(--bg-btn-mini-hover);
+    }
+    body.is-popout .btn-popout {
+      display: none;
+    }
+    .field-group {
+      border: 1px solid var(--border-group);
+      border-radius: 6px;
+      padding: 10px;
+      margin-bottom: 10px;
+      background: var(--bg-group);
+    }
+    .legend {
+      font-size: 11px;
+      font-weight: bold;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 6px;
+      width: 100%;
+    }
+    .row:last-child {
+      margin-bottom: 0;
+    }
+    label {
+      font-size: 12px;
+      min-width: 56px;
+      color: var(--text-label);
+      flex-shrink: 0;
+    }
+    select, input[type="text"] {
+      font-size: 12px;
+      padding: 4px 6px;
+      border: 1px solid var(--border-input);
+      border-radius: 4px;
+      background: var(--bg-input);
+      color: var(--text-main);
+      min-width: 0;
+    }
+    input[type="text"] {
+      flex: 1;
+    }
+    .select-flex {
+      flex: 1;
+      width: 100%;
+    }
+
+    /* 独立ゲイン調整スライダー */
+    .gain-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .gain-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+    }
+    .gain-name {
+      width: 58px;
+      font-weight: bold;
+      color: var(--text-label);
+      flex-shrink: 0;
+    }
+    .gain-slider {
+      flex: 1;
+      height: 5px;
+      cursor: pointer;
+      accent-color: var(--accent);
+    }
+    .gain-val {
+      width: 46px;
+      text-align: right;
+      font-weight: bold;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+
+    /* プロ仕様 120%スケール VU メーター */
+    .meter-container {
+      background: #141922;
+      border-radius: 6px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      border: 1px solid #252d3a;
+    }
+    .meter-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 9px;
+      color: #7b889b;
+      margin-bottom: 5px;
+      padding-left: 66px;
+    }
+    .meter-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .meter-row:last-child {
+      margin-bottom: 0;
+    }
+    .meter-label {
+      font-size: 10px;
+      font-weight: bold;
+      color: #9aa4b2;
+      width: 58px;
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .meter-bar-track {
+      flex: 1;
+      height: 10px;
+      background: #090c10;
+      border-radius: 3px;
+      overflow: hidden;
+      border: 1px solid #2d3544;
+      position: relative;
+    }
+    .meter-bar-gradient {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(
+        to right,
+        #238636 0%,
+        #2ea043 55%,
+        #d29922 75%,
+        #e3b341 83.33%,
+        #ff3b30 83.34%,
+        #ff0000 100%
+      );
+      clip-path: inset(0 100% 0 0);
+      transition: clip-path 0.04s ease-out;
+    }
+    .meter-limit-line {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 83.333%;
+      width: 2px;
+      background: #ff3b30;
+      z-index: 3;
+      box-shadow: 0 0 4px rgba(255, 59, 48, 0.9);
+    }
+
+    /* リアルタイム文字起こしパネル */
+    .transcript-group {
+      border: 1px solid var(--border-group);
+      background: var(--bg-transcript-wrap);
+      border-radius: 6px;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+    }
+    .transcript-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: bold;
+      color: var(--text-transcript-hdr);
+      cursor: pointer;
+    }
+    .checkbox-row input {
+      cursor: pointer;
+      width: 14px;
+      height: 14px;
+      margin: 0;
+      accent-color: var(--accent);
+    }
+    .transcript-box {
+      width: 100%;
+      height: 105px;
+      overflow-y: auto;
+      background: var(--bg-transcript);
+      border: 1px solid var(--border-input);
+      border-radius: 4px;
+      padding: 6px 8px;
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--text-main);
+      white-space: pre-wrap;
+    }
+    .interim-text {
+      color: var(--text-interim);
+      font-style: italic;
+    }
+    .transcript-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 5px;
+      margin-top: 6px;
+    }
+    .btn-mini {
+      font-size: 11px;
+      padding: 3px 7px;
+      border: 1px solid var(--border-input);
+      background: var(--bg-btn-mini);
+      border-radius: 4px;
+      cursor: pointer;
+      color: var(--text-main);
+    }
+    .btn-mini:hover {
+      background: var(--bg-btn-mini-hover);
+    }
+
+    .status-box {
+      text-align: center;
+      padding: 6px 8px;
+      font-size: 12px;
+      font-weight: bold;
+      color: var(--text-status);
+      background: var(--bg-status);
+      border-radius: 4px;
+      margin-bottom: 10px;
+      min-height: 20px;
+    }
+    .btn-record {
+      width: 100%;
+      padding: 10px;
+      font-size: 15px;
+      font-weight: bold;
+      color: #ffffff;
+      background: var(--accent);
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background 0.2s;
+    }
+    body[data-theme="monokai"] .btn-record:not(.recording) {
+      color: #1e1f1c;
+    }
+    body[data-theme="tsumugi"] .btn-record:not(.recording) {
+      color: #060a14;
+    }
+    .btn-record:hover {
+      background: var(--accent-hover);
+    }
+    .btn-record.recording {
+      background: var(--rec-red);
+      color: #ffffff;
+      animation: pulse 1.5s infinite;
+    }
+    @keyframes pulse {
+      0% { opacity: 1; }
+      50% { opacity: 0.8; }
+      100% { opacity: 1; }
+    }
+    .preview-box {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border-group);
+    }
+    audio {
+      width: 100%;
+      height: 32px;
+      margin-top: 4px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="recorder-card">
+  <div class="header-bar">
+    <div class="header-title">
+      <span>🎙</span> Voice Recorder v9
+    </div>
+    <div class="header-controls">
+      <select id="themeSelect" class="theme-select" title="UI Theme">
+        <option value="light">☀ Light</option>
+        <option value="monokai">🦇 Monokai</option>
+        <option value="tsumugi">💎 Tsumugi</option>
+      </select>
+      <button type="button" id="btnPopout" class="btn-popout" title="Open in compact app window">↗ Popout</button>
+    </div>
+  </div>
+
+  <!-- 出力設定 -->
+  <div class="field-group">
+    <div class="legend">Output Settings</div>
+    <div class="row">
+      <label for="fileName">Name:</label>
+      <input type="text" id="fileName" value="Voice">
+      <select id="formatSelect" style="width: 108px; flex-shrink: 0;">
+        <option value="mp3" selected>MP3</option>
+        <option value="wav">WAV (PCM)</option>
+      </select>
+    </div>
+    <div class="row">
+      <label for="qualitySelect">Quality:</label>
+      <select id="qualitySelect" class="select-flex">
+        <option value="ultra_low">Ultra-Low: 16kHz / 32kbps</option>
+        <option value="low" selected>Low: 16kHz / 64kbps</option>
+        <option value="normal">Standard: 44.1kHz / 128kbps</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- 音源 & 独立ゲイン調整 -->
+  <div class="field-group">
+    <div class="legend">Source & Balance</div>
+    <div class="row" style="margin-bottom: 8px;">
+      <label for="sourceSelect">Source:</label>
+      <select id="sourceSelect" class="select-flex">
+        <option value="both" selected>Both (PC & Mic)</option>
+        <option value="system">Only PC Sound</option>
+        <option value="mic">Only Voice (Mic)</option>
+      </select>
+    </div>
+
+    <div class="gain-group">
+      <div class="gain-item">
+        <span class="gain-name">Mic Gain:</span>
+        <input type="range" id="micGainSlider" class="gain-slider" min="0" max="1000" step="5" value="100">
+        <span id="micGainVal" class="gain-val">100%</span>
+      </div>
+      <div class="gain-item">
+        <span class="gain-name">PC Gain:</span>
+        <input type="range" id="sysGainSlider" class="gain-slider" min="0" max="1000" step="5" value="100">
+        <span id="sysGainVal" class="gain-val">100%</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- プロ仕様 120%スケール VU メーター -->
+  <div class="meter-container">
+    <div class="meter-header">
+      <span>0%</span>
+      <span>50%</span>
+      <span style="color: #ff6b6b; font-weight: bold;">100%</span>
+      <span>120%</span>
+    </div>
+    <div class="meter-row">
+      <div class="meter-label">Mic Input</div>
+      <div class="meter-bar-track">
+        <div id="micMeterFill" class="meter-bar-gradient"></div>
+        <div class="meter-limit-line"></div>
+      </div>
+    </div>
+    <div class="meter-row">
+      <div class="meter-label">PC Sound</div>
+      <div class="meter-bar-track">
+        <div id="sysMeterFill" class="meter-bar-gradient"></div>
+        <div class="meter-limit-line"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- リアルタイム文字起こし (Web Speech API) -->
+  <div class="transcript-group">
+    <div class="transcript-header">
+      <label class="checkbox-row" style="min-width: auto;">
+        <input type="checkbox" id="speechToggle" checked>
+        <span>Live Mic Transcript</span>
+      </label>
+      <select id="speechLang" style="font-size: 11px; padding: 2px 4px;">
+        <option value="ja-JP" selected>Japanese</option>
+        <option value="en-US">English (US)</option>
+      </select>
+    </div>
+    <div id="transcriptBox" class="transcript-box"></div>
+    <div class="transcript-actions">
+      <button type="button" id="btnClearText" class="btn-mini">Clear</button>
+      <button type="button" id="btnCopyText" class="btn-mini">Copy Text</button>
+      <button type="button" id="btnSaveText" class="btn-mini">Save .txt</button>
+    </div>
+  </div>
+
+  <!-- ステータス -->
+  <div id="statusBox" class="status-box">Ready for Recording!</div>
+
+  <!-- 録音ボタン -->
+  <button id="btnRecord" class="btn-record">
+    <span id="btnIcon">▶</span> <span id="btnText">Start Recording!</span>
+  </button>
+
+  <!-- プレビュー再生 -->
+  <div class="preview-box">
+    <label style="font-size:11px; color:var(--text-muted);">Playback / Recent Recording:</label>
+    <audio id="audioPlayer" controls></audio>
+  </div>
+</div>
+
+<script>
+  const STORAGE_KEY = 'tsumugi_voice_recorder_prefs_v8';
+  let memPrefs = {};
+
+  function loadPrefs() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : {};
+    } catch (e) {
+      return memPrefs;
+    }
+  }
+
+  function savePrefs(prefs) {
+    memPrefs = prefs;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
+    } catch (e) {}
+  }
+
+  let audioContext = null;
+  let micStream = null;
+  let sysStream = null;
+  let processorNode = null;
+  let isRecording = false;
+  let pcmData = [];
+  let recordStartTime = 0;
+  let timerInterval = null;
+  let currentAudioUrl = null;
+
+  let micGainNode = null;
+  let sysGainNode = null;
+  let micAnalyser = null;
+  let sysAnalyser = null;
+  let meterAnimationId = null;
+
+  // Speech Recognition
+  let recognition = null;
+  let finalTranscriptText = '';
+  let lastInterimText = '';
+
+  const themeSelect = document.getElementById('themeSelect');
+  const btnPopout = document.getElementById('btnPopout');
+  const btnRecord = document.getElementById('btnRecord');
+  const btnIcon = document.getElementById('btnIcon');
+  const btnText = document.getElementById('btnText');
+  const sourceSelect = document.getElementById('sourceSelect');
+  const formatSelect = document.getElementById('formatSelect');
+  const qualitySelect = document.getElementById('qualitySelect');
+  const fileNameInput = document.getElementById('fileName');
+  const statusBox = document.getElementById('statusBox');
+  const audioPlayer = document.getElementById('audioPlayer');
+  const micMeterFill = document.getElementById('micMeterFill');
+  const sysMeterFill = document.getElementById('sysMeterFill');
+
+  const micGainSlider = document.getElementById('micGainSlider');
+  const sysGainSlider = document.getElementById('sysGainSlider');
+  const micGainVal = document.getElementById('micGainVal');
+  const sysGainVal = document.getElementById('sysGainVal');
+
+  const speechToggle = document.getElementById('speechToggle');
+  const speechLang = document.getElementById('speechLang');
+  const transcriptBox = document.getElementById('transcriptBox');
+  const btnClearText = document.getElementById('btnClearText');
+  const btnCopyText = document.getElementById('btnCopyText');
+  const btnSaveText = document.getElementById('btnSaveText');
+
+  const QUALITY_PROFILES = {
+    ultra_low: { sampleRate: 16000, mp3Bitrate: 32 },
+    low:       { sampleRate: 16000, mp3Bitrate: 64 },
+    normal:    { sampleRate: 44100, mp3Bitrate: 128 }
+  };
+
+  function applyTheme(theme) {
+    if (theme === 'monokai' || theme === 'tsumugi') {
+      document.body.setAttribute('data-theme', theme);
+    } else {
+      document.body.removeAttribute('data-theme');
+    }
+  }
+
+  function persistCurrentSettings() {
+    savePrefs({
+      theme: themeSelect.value,
+      fileName: fileNameInput.value,
+      format: formatSelect.value,
+      quality: qualitySelect.value,
+      source: sourceSelect.value,
+      micGain: micGainSlider.value,
+      sysGain: sysGainSlider.value,
+      speechToggle: speechToggle.checked,
+      speechLang: speechLang.value
+    });
+  }
+
+  function restoreSettings() {
+    const p = loadPrefs();
+    const urlTheme = new URLSearchParams(window.location.search).get('theme');
+    const activeTheme = urlTheme || p.theme || 'light';
+    themeSelect.value = activeTheme;
+    applyTheme(activeTheme);
+
+    if (typeof p.fileName === 'string') fileNameInput.value = p.fileName;
+    if (p.format) formatSelect.value = p.format;
+    if (p.quality) qualitySelect.value = p.quality;
+    if (p.source) sourceSelect.value = p.source;
+    if (p.micGain !== undefined) {
+      micGainSlider.value = p.micGain;
+      micGainVal.textContent = `${p.micGain}%`;
+    }
+    if (p.sysGain !== undefined) {
+      sysGainSlider.value = p.sysGain;
+      sysGainVal.textContent = `${p.sysGain}%`;
+    }
+    if (typeof p.speechToggle === 'boolean') speechToggle.checked = p.speechToggle;
+    if (p.speechLang) speechLang.value = p.speechLang;
+  }
+
+  // ポップアウト判定 & 設定復元
+  if (new URLSearchParams(window.location.search).get('popout') === '1' || window.opener) {
+    document.body.classList.add('is-popout');
+  }
+  restoreSettings();
+
+  themeSelect.addEventListener('change', () => {
+    applyTheme(themeSelect.value);
+    persistCurrentSettings();
+  });
+
+  [fileNameInput, formatSelect, qualitySelect, sourceSelect, speechToggle, speechLang].forEach(el => {
+    el.addEventListener('change', persistCurrentSettings);
+  });
+  fileNameInput.addEventListener('input', persistCurrentSettings);
+
+  btnPopout.addEventListener('click', () => {
+    persistCurrentSettings();
+    const baseUrl = window.location.href.split('?')[0];
+    const popUrl = `${baseUrl}?popout=1&theme=${encodeURIComponent(themeSelect.value)}`;
+    const features = 'width=380,height=740,menubar=no,toolbar=no,location=no,status=no,resizable=yes,scrollbars=yes';
+    const win = window.open(popUrl, 'VoiceRecorderApp', features);
+    if (!win) {
+      alert('Popup was blocked. Please allow popups for this page.');
+    }
+  });
+
+  micGainSlider.addEventListener('input', (e) => {
+    const val = e.target.value;
+    micGainVal.textContent = `${val}%`;
+    if (micGainNode && audioContext) {
+      micGainNode.gain.setValueAtTime(val / 100, audioContext.currentTime);
+    }
+    persistCurrentSettings();
+  });
+
+  sysGainSlider.addEventListener('input', (e) => {
+    const val = e.target.value;
+    sysGainVal.textContent = `${val}%`;
+    if (sysGainNode && audioContext) {
+      sysGainNode.gain.setValueAtTime(val / 100, audioContext.currentTime);
+    }
+    persistCurrentSettings();
+  });
+
+  // --- テキスト操作ボタン ---
+  btnClearText.addEventListener('click', () => {
+    finalTranscriptText = '';
+    lastInterimText = '';
+    transcriptBox.innerHTML = '';
+  });
+
+  btnCopyText.addEventListener('click', async () => {
+    if (!finalTranscriptText) return;
+    const copied = await copyWithFallback(finalTranscriptText);
+    const orig = btnCopyText.textContent;
+    btnCopyText.textContent = copied ? 'Copied!' : 'Select & Ctrl+C';
+    setTimeout(() => { btnCopyText.textContent = orig; }, 1400);
+  });
+
+  async function copyWithFallback(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch (e) {}
+    }
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      if (ok) return true;
+    } catch (e) {}
+    try {
+      const range = document.createRange();
+      range.selectNodeContents(transcriptBox);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+    } catch (e) {}
+    return false;
+  }
+
+  btnSaveText.addEventListener('click', () => {
+    if (!finalTranscriptText.trim()) return;
+    downloadTranscriptText();
+  });
+
+  function downloadTranscriptText(fixedTimestamp) {
+    const blob = new Blob([finalTranscriptText], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const baseName = fileNameInput.value.trim() || 'Voice';
+    const timestamp = fixedTimestamp || getLocalTimestamp();
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${baseName}_${timestamp}_transcript.txt`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  // --- Web Speech API 制御 ---
+  function startSpeechRecognition() {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      transcriptBox.textContent = '[Notice] Speech Recognition is not supported in this browser.';
+      return;
+    }
+    recognition = new SpeechRecognition();
+    recognition.lang = speechLang.value;
+    recognition.continuous = true;
+    recognition.interimResults = true;
+
+    recognition.onresult = (event) => {
+      let interimTranscript = '';
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const transcript = event.results[i][0].transcript;
+        if (event.results[i].isFinal) {
+          const timeStr = new Date().toTimeString().slice(0, 8);
+          finalTranscriptText += `[${timeStr}] ${transcript}\n`;
+        } else {
+          interimTranscript += transcript;
+        }
+      }
+      lastInterimText = interimTranscript;
+      renderTranscript(interimTranscript);
+    };
+
+    recognition.onerror = (event) => {
+      console.warn('Speech recognition error:', event.error);
+    };
+
+    recognition.onend = () => {
+      if (isRecording && speechToggle.checked) {
+        try { recognition.start(); } catch (e) {}
+      }
+    };
+
+    try { recognition.start(); } catch (e) {}
+  }
+
+  function stopSpeechRecognition() {
+    if (recognition) {
+      recognition.onend = null;
+      try { recognition.stop(); } catch (e) {}
+      recognition = null;
+    }
+    // 停止時に未確定テキストが残っていれば末尾に確定追記して取りこぼしを防ぐ
+    if (lastInterimText && lastInterimText.trim()) {
+      const timeStr = new Date().toTimeString().slice(0, 8);
+      finalTranscriptText += `[${timeStr}] ${lastInterimText.trim()}\n`;
+      lastInterimText = '';
+      renderTranscript('');
+    }
+  }
+
+  function renderTranscript(interim) {
+    const safeFinal = finalTranscriptText.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const safeInterim = interim.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    transcriptBox.innerHTML = `${safeFinal}<span class="interim-text">${safeInterim}</span>`;
+    transcriptBox.scrollTop = transcriptBox.scrollHeight;
+  }
+
+  btnRecord.addEventListener('click', async () => {
+    if (!isRecording) {
+      await startRecording();
+    } else {
+      stopRecording();
+    }
+  });
+
+  // 区間平均（ボックスフィルタ）による低ノイズ・ダウンサンプリング
+  function downsampleBuffer(inputBuffer, inputRate, outputRate) {
+    if (outputRate >= inputRate) {
+      return new Float32Array(inputBuffer);
+    }
+    const ratio = inputRate / outputRate;
+    const newLength = Math.floor(inputBuffer.length / ratio);
+    const result = new Float32Array(newLength);
+    let offsetResult = 0;
+    let offsetBuffer = 0;
+    while (offsetResult < newLength) {
+      const nextOffsetBuffer = Math.round((offsetResult + 1) * ratio);
+      let accum = 0;
+      let count = 0;
+      for (let i = offsetBuffer; i < nextOffsetBuffer && i < inputBuffer.length; i++) {
+        accum += inputBuffer[i];
+        count++;
+      }
+      result[offsetResult] = count > 0 ? (accum / count) : 0;
+      offsetResult++;
+      offsetBuffer = nextOffsetBuffer;
+    }
+    return result;
+  }
+
+  async function startRecording() {
+    pcmData = [];
+    const mode = sourceSelect.value;
+    const profile = QUALITY_PROFILES[qualitySelect.value];
+
+    statusBox.textContent = 'Awaiting device permissions...';
+
+    try {
+      if (mode === 'mic' || mode === 'both') {
+        micStream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+        });
+      }
+
+      if (mode === 'system' || mode === 'both') {
+        statusBox.textContent = 'Select tab/screen (Check "Share audio")';
+        sysStream = await navigator.mediaDevices.getDisplayMedia({
+          video: true,
+          audio: true
+        });
+        sysStream.getVideoTracks().forEach(track => track.stop());
+
+        if (sysStream.getAudioTracks().length === 0) {
+          throw new Error('System audio was not selected. Please ensure "Share audio" is checked.');
+        }
+      }
+
+      audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      const destination = audioContext.createMediaStreamDestination();
+
+      if (micStream) {
+        const micSource = audioContext.createMediaStreamSource(micStream);
+        micGainNode = audioContext.createGain();
+        micGainNode.gain.value = parseFloat(micGainSlider.value) / 100;
+
+        micAnalyser = audioContext.createAnalyser();
+        micAnalyser.fftSize = 512;
+
+        micSource.connect(micGainNode);
+        micGainNode.connect(micAnalyser);
+        micGainNode.connect(destination);
+      }
+
+      if (sysStream) {
+        const sysSource = audioContext.createMediaStreamSource(sysStream);
+        sysGainNode = audioContext.createGain();
+        sysGainNode.gain.value = parseFloat(sysGainSlider.value) / 100;
+
+        sysAnalyser = audioContext.createAnalyser();
+        sysAnalyser.fftSize = 512;
+
+        sysSource.connect(sysGainNode);
+        sysGainNode.connect(sysAnalyser);
+        sysGainNode.connect(destination);
+      }
+
+      const mixedSource = audioContext.createMediaStreamSource(destination.stream);
+      const bufferSize = 4096;
+      processorNode = audioContext.createScriptProcessor(bufferSize, 1, 1);
+      const inputSampleRate = audioContext.sampleRate;
+
+      processorNode.onaudioprocess = (e) => {
+        if (!isRecording) return;
+        const inputBuffer = e.inputBuffer.getChannelData(0);
+        const downBuffer = downsampleBuffer(inputBuffer, inputSampleRate, profile.sampleRate);
+        pcmData.push(downBuffer);
+      };
+
+      mixedSource.connect(processorNode);
+      processorNode.connect(audioContext.destination);
+
+      isRecording = true;
+      btnRecord.classList.add('recording');
+      btnIcon.textContent = '■';
+      btnText.textContent = 'Stop Recording';
+      toggleFixedInputs(true);
+
+      // 録音開始ごとに前の文字起こしをリセットして開始
+      finalTranscriptText = '';
+      lastInterimText = '';
+      transcriptBox.innerHTML = '';
+      if (speechToggle.checked) {
+        startSpeechRecognition();
+      }
+
+      recordStartTime = Date.now();
+      timerInterval = setInterval(updateTimer, 500);
+
+      drawMeters();
+
+    } catch (err) {
+      console.error(err);
+      alert('Initialization Error: ' + err.message);
+      cleanupStreams();
+      statusBox.textContent = 'Ready for Recording!';
+    }
+  }
+
+  function drawMeters() {
+    if (!isRecording) {
+      micMeterFill.style.clipPath = 'inset(0 100% 0 0)';
+      sysMeterFill.style.clipPath = 'inset(0 100% 0 0)';
+      return;
+    }
+
+    if (micAnalyser) {
+      const timeData = new Float32Array(micAnalyser.fftSize);
+      micAnalyser.getFloatTimeDomainData(timeData);
+      const peak = getPeakAmplitude(timeData);
+      const percent = Math.min(100, (peak / 1.2) * 100);
+      micMeterFill.style.clipPath = `inset(0 ${100 - percent}% 0 0)`;
+    } else {
+      micMeterFill.style.clipPath = 'inset(0 100% 0 0)';
+    }
+
+    if (sysAnalyser) {
+      const timeData = new Float32Array(sysAnalyser.fftSize);
+      sysAnalyser.getFloatTimeDomainData(timeData);
+      const peak = getPeakAmplitude(timeData);
+      const percent = Math.min(100, (peak / 1.2) * 100);
+      sysMeterFill.style.clipPath = `inset(0 ${100 - percent}% 0 0)`;
+    } else {
+      sysMeterFill.style.clipPath = 'inset(0 100% 0 0)';
+    }
+
+    meterAnimationId = requestAnimationFrame(drawMeters);
+  }
+
+  function getPeakAmplitude(timeDomainBuffer) {
+    let max = 0;
+    for (let i = 0; i < timeDomainBuffer.length; i++) {
+      const val = Math.abs(timeDomainBuffer[i]);
+      if (val > max) max = val;
+    }
+    return max;
+  }
+
+  function updateTimer() {
+    const elapsedSec = Math.floor((Date.now() - recordStartTime) / 1000);
+    const m = String(Math.floor(elapsedSec / 60)).padStart(2, '0');
+    const s = String(elapsedSec % 60).padStart(2, '0');
+    statusBox.textContent = `● Recording [ ${m}:${s} ]`;
+  }
+
+  async function stopRecording() {
+    isRecording = false;
+    clearInterval(timerInterval);
+    if (meterAnimationId) cancelAnimationFrame(meterAnimationId);
+    micMeterFill.style.clipPath = 'inset(0 100% 0 0)';
+    sysMeterFill.style.clipPath = 'inset(0 100% 0 0)';
+
+    stopSpeechRecognition();
+
+    btnRecord.classList.remove('recording');
+    btnIcon.textContent = '▶';
+    btnText.textContent = 'Start Recording!';
+    toggleFixedInputs(false);
+    statusBox.textContent = 'Encoding... Please wait';
+
+    if (processorNode) processorNode.disconnect();
+    cleanupStreams();
+    if (audioContext) audioContext.close();
+
+    setTimeout(processOutput, 50);
+  }
+
+  function getLocalTimestamp() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    const hh = String(now.getHours()).padStart(2, '0');
+    const mm = String(now.getMinutes()).padStart(2, '0');
+    const ss = String(now.getSeconds()).padStart(2, '0');
+    return `${y}-${m}-${d}_${hh}-${mm}-${ss}`;
+  }
+
+  function processOutput() {
+    const format = formatSelect.value;
+    const profile = QUALITY_PROFILES[qualitySelect.value];
+    let outputBlob = null;
+    let ext = format;
+    let fallbackNote = '';
+
+    if (format === 'mp3') {
+      if (typeof lamejs !== 'undefined' && lamejs.Mp3Encoder) {
+        outputBlob = encodeToMP3(pcmData, profile.sampleRate, profile.mp3Bitrate);
+      } else {
+        outputBlob = exportWAV(pcmData, profile.sampleRate);
+        ext = 'wav';
+        fallbackNote = ' (MP3 unavailable -> WAV)';
+      }
+    } else {
+      outputBlob = exportWAV(pcmData, profile.sampleRate);
+    }
+
+    if (currentAudioUrl) {
+      URL.revokeObjectURL(currentAudioUrl);
+    }
+    currentAudioUrl = URL.createObjectURL(outputBlob);
+    audioPlayer.src = currentAudioUrl;
+
+    const sizeKB = (outputBlob.size / 1024).toFixed(1);
+    const baseName = fileNameInput.value.trim() || 'Voice';
+    const timestamp = getLocalTimestamp();
+    const downloadName = `${baseName}_${timestamp}.${ext}`;
+
+    const a = document.createElement('a');
+    a.href = currentAudioUrl;
+    a.download = downloadName;
+    a.click();
+
+    const hasTranscript = Boolean(finalTranscriptText.trim());
+    if (hasTranscript) {
+      setTimeout(() => downloadTranscriptText(timestamp), 250);
+    }
+
+    const txtNote = hasTranscript ? ' + .txt' : '';
+    statusBox.textContent = `Saved: ${downloadName} (${sizeKB} KB)${txtNote}${fallbackNote}`;
+  }
+
+  function encodeToMP3(buffers, sampleRate, bitrate) {
+    let totalLength = 0;
+    for (const b of buffers) totalLength += b.length;
+
+    const merged = new Float32Array(totalLength);
+    let offset = 0;
+    for (const b of buffers) {
+      merged.set(b, offset);
+      offset += b.length;
+    }
+
+    const samples = new Int16Array(merged.length);
+    for (let i = 0; i < merged.length; i++) {
+      let s = Math.max(-1, Math.min(1, merged[i]));
+      samples[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
+    }
+
+    const mp3encoder = new lamejs.Mp3Encoder(1, sampleRate, bitrate);
+    const mp3Data = [];
+    const sampleBlockSize = 1152;
+
+    for (let i = 0; i < samples.length; i += sampleBlockSize) {
+      const chunk = samples.subarray(i, i + sampleBlockSize);
+      const mp3buf = mp3encoder.encodeBuffer(chunk);
+      if (mp3buf.length > 0) mp3Data.push(mp3buf);
+    }
+
+    const endBuf = mp3encoder.flush();
+    if (endBuf.length > 0) mp3Data.push(endBuf);
+
+    return new Blob(mp3Data, { type: 'audio/mp3' });
+  }
+
+  function exportWAV(buffers, sampleRate) {
+    let totalLength = 0;
+    for (const b of buffers) totalLength += b.length;
+
+    const merged = new Float32Array(totalLength);
+    let offset = 0;
+    for (const b of buffers) {
+      merged.set(b, offset);
+      offset += b.length;
+    }
+
+    const wavBuffer = new ArrayBuffer(44 + merged.length * 2);
+    const view = new DataView(wavBuffer);
+
+    writeString(view, 0, 'RIFF');
+    view.setUint32(4, 36 + merged.length * 2, true);
+    writeString(view, 8, 'WAVE');
+    writeString(view, 12, 'fmt ');
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true);
+    view.setUint32(24, sampleRate, true);
+    view.setUint32(28, sampleRate * 2, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    writeString(view, 36, 'data');
+    view.setUint32(40, merged.length * 2, true);
+
+    let idx = 44;
+    for (let i = 0; i < merged.length; i++) {
+      let s = Math.max(-1, Math.min(1, merged[i]));
+      view.setInt16(idx, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+      idx += 2;
+    }
+
+    return new Blob([view], { type: 'audio/wav' });
+  }
+
+  function writeString(view, offset, str) {
+    for (let i = 0; i < str.length; i++) {
+      view.setUint8(offset + i, str.charCodeAt(i));
+    }
+  }
+
+  function cleanupStreams() {
+    if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; }
+    if (sysStream) { sysStream.getTracks().forEach(t => t.stop()); sysStream = null; }
+    micGainNode = null;
+    sysGainNode = null;
+    micAnalyser = null;
+    sysAnalyser = null;
+  }
+
+  function toggleFixedInputs(disabled) {
+    sourceSelect.disabled = disabled;
+    formatSelect.disabled = disabled;
+    qualitySelect.disabled = disabled;
+    fileNameInput.disabled = disabled;
+    speechToggle.disabled = disabled;
+    speechLang.disabled = disabled;
+  }
+</script>
+</body>
+</html>
