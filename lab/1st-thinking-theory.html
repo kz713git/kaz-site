@@ -1,0 +1,2038 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第一原理思考を使ってあらゆる問題を解く方法 — /zine</title>
+<style>
+  :root {
+    --paper: #FFFFFF;
+    --desk: #E5E7EB;
+    --ink: #111827;
+    --muted: #4B5563;
+    --slate: #2B4C7E;
+    --slate-soft: #DBE4F0;
+    --rule-bg: #ECEFF4;
+    --hairline: #CBD5E1;
+    --serif: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", Georgia, serif;
+    --sans: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", system-ui, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--desk);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-feature-settings: "palt";
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.72;
+  }
+
+  /* Toolbar (screen only) */
+  .toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(17, 24, 39, 0.96);
+    color: #F9FAFB;
+    padding: 10px 18px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 18px;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    border-bottom: 1px solid #374151;
+  }
+  .toolbar-brand {
+    font-family: var(--serif);
+    font-size: 13px;
+    letter-spacing: 0.06em;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .toolbar-brand .tag {
+    font-family: var(--sans);
+    font-size: 10px;
+    background: var(--slate);
+    color: #fff;
+    padding: 2px 6px;
+    letter-spacing: 0.08em;
+  }
+  .toolbar-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .ctrl-group {
+    display: flex;
+    align-items: center;
+    background: #1F2937;
+    border: 1px solid #374151;
+  }
+  .ctrl-label {
+    padding: 4px 8px;
+    font-size: 10px;
+    color: #9CA3AF;
+    border-right: 1px solid #374151;
+    white-space: nowrap;
+  }
+  .ctrl-btn {
+    background: transparent;
+    color: #E5E7EB;
+    border: none;
+    padding: 5px 9px;
+    font-size: 11px;
+    cursor: pointer;
+    font-family: var(--sans);
+    transition: background 0.15s, color 0.15s;
+  }
+  .ctrl-btn:hover { background: #374151; }
+  .ctrl-btn.active {
+    background: var(--slate);
+    color: #FFFFFF;
+    font-weight: 600;
+  }
+  .action-btn {
+    background: #F9FAFB;
+    color: var(--ink);
+    border: 1px solid #D1D5DB;
+    padding: 5px 11px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: var(--sans);
+  }
+  .action-btn:hover { background: var(--slate-soft); border-color: var(--slate); }
+  .action-btn.active { background: var(--slate); color: #fff; border-color: var(--slate); }
+
+  /* Concept Legend Bar */
+  .concept-bar {
+    background: #F8FAFC;
+    border-bottom: 1px solid var(--hairline);
+    padding: 6px 18px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    align-items: center;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .concept-chip {
+    background: transparent;
+    border: 1px solid var(--hairline);
+    color: var(--ink);
+    padding: 2px 8px;
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: var(--sans);
+  }
+  .concept-chip:hover,
+  .concept-chip.active {
+    background: var(--slate);
+    border-color: var(--slate);
+    color: #FFFFFF;
+  }
+  .concept-hint {
+    margin-left: auto;
+    font-size: 10.5px;
+    color: #6B7280;
+  }
+
+  /* Booklet Container */
+  .booklet {
+    padding: 24px 16px 64px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+  }
+
+  /* Virtual A4 Sheet */
+  .sheet {
+    width: 210mm;
+    height: 297mm;
+    padding: 13mm 14mm 12mm;
+    background: var(--paper);
+    box-shadow: 0 8px 28px rgba(17, 24, 39, 0.12);
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow: auto;
+  }
+
+  /* Page 1 Masthead */
+  .top-bar {
+    height: 5px;
+    background: var(--ink);
+    margin-bottom: 18px;
+  }
+  .title-block {
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--ink);
+    margin-bottom: 14px;
+  }
+  .main-title {
+    font-family: var(--serif);
+    font-size: 32px;
+    line-height: 1.24;
+    font-weight: 500;
+    margin: 0;
+    color: var(--ink);
+    letter-spacing: 0.02em;
+  }
+  .main-title .accent-line {
+    display: block;
+    color: var(--slate);
+    font-style: italic;
+    margin-top: 2px;
+  }
+
+  /* Running Header (Pages 2+) */
+  .run-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 9px;
+    color: #374151;
+    border-bottom: 0.5px solid var(--hairline);
+    padding-bottom: 5px;
+    margin-bottom: 12px;
+    letter-spacing: 0.03em;
+  }
+  .run-head .page-no {
+    font-family: var(--serif);
+    font-size: 10px;
+    color: var(--ink);
+  }
+
+  /* Two-column editorial grid */
+  .cols {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+    position: relative;
+  }
+  .cols::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 0;
+    bottom: 4px;
+    width: 0.75px;
+    background: #CBD5E1;
+    transform: translateX(-50%);
+  }
+  .col-left { padding-right: 16px; display: flex; flex-direction: column; gap: 10px; }
+  .col-right { padding-left: 16px; display: flex; flex-direction: column; gap: 10px; }
+
+  /* Section typography */
+  .sec {
+    position: relative;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    break-inside: avoid;
+  }
+  .sec-num {
+    font-size: 8.5px;
+    letter-spacing: 0.2em;
+    color: var(--slate);
+    margin: 2px 0 3px;
+    font-weight: 600;
+  }
+  .sec-title {
+    font-family: var(--serif);
+    font-size: 15.5px;
+    line-height: 1.32;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 0 0 6px;
+  }
+  .prose {
+    font-family: var(--serif);
+    font-size: 9.8px;
+    line-height: 1.72;
+    margin: 0 0 7px;
+    color: #1F2937;
+    text-align: justify;
+    transition: opacity 0.22s ease;
+  }
+  .dropcap {
+    float: left;
+    font-family: var(--serif);
+    font-size: 38px;
+    line-height: 0.92;
+    padding-right: 6px;
+    padding-top: 2px;
+    color: var(--ink);
+  }
+  .prose strong {
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  /* Linked keyword */
+  .kw {
+    border-bottom: 1px dotted var(--slate);
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+    padding: 0 1px;
+  }
+  .kw:hover, .kw.is-hot {
+    background: var(--slate-soft);
+    color: var(--slate);
+    border-bottom-style: solid;
+  }
+
+  /* Source kind tag (subtle) */
+  .kind-tag {
+    display: inline-block;
+    font-family: var(--sans);
+    font-size: 7.5px;
+    padding: 0 4px;
+    margin-left: 3px;
+    vertical-align: middle;
+    border: 0.6px solid #94A3B8;
+    color: #475569;
+    letter-spacing: 0.04em;
+    opacity: 0.78;
+  }
+  .kind-tag[data-kind="fact"] { border-color: var(--slate); color: var(--slate); }
+
+  /* Rule callout box */
+  .rule-box {
+    background: var(--rule-bg);
+    padding: 9px 11px;
+    margin: 4px 0 8px;
+    border-left: 2.5px solid var(--slate);
+    cursor: pointer;
+    transition: opacity 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+  }
+  .rule-box:hover { background: #E3EAF4; }
+  .rule-label {
+    font-family: var(--sans);
+    font-size: 7.5px;
+    letter-spacing: 0.18em;
+    color: var(--slate);
+    font-weight: 700;
+    margin-bottom: 3px;
+  }
+  .rule-text {
+    font-family: var(--sans);
+    font-size: 9px;
+    line-height: 1.58;
+    color: #1F2937;
+    margin: 0;
+  }
+
+  /* Visual Figures (SVG / Chart / Dot Art) */
+  .fig {
+    margin: 6px 0 8px;
+    padding: 4px 2px;
+    text-align: center;
+    cursor: pointer;
+    transition: opacity 0.2s ease, transform 0.18s ease, outline 0.18s ease;
+  }
+  .fig:hover {
+    background: #F8FAFC;
+    outline: 1px solid #CBD5E1;
+  }
+  .fig svg {
+    width: 100%;
+    height: auto;
+    display: block;
+    margin: 0 auto;
+  }
+  .fig-caption {
+    font-family: var(--sans);
+    font-size: 8px;
+    color: var(--muted);
+    margin-top: 3px;
+    letter-spacing: 0.02em;
+  }
+  .dot-art {
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    display: block;
+    margin: 0 auto;
+    max-width: 100%;
+    height: auto;
+  }
+  .dot-badge {
+    display: inline-block;
+    font-family: var(--sans);
+    font-size: 7px;
+    color: var(--slate);
+    border: 0.5px solid var(--slate);
+    padding: 0 4px;
+    margin-left: 4px;
+    vertical-align: middle;
+  }
+
+  /* Step-by-step SVG interactivity */
+  .step-node { transition: opacity 0.25s ease, stroke-width 0.2s ease; }
+  .step-hint {
+    font-family: var(--sans);
+    font-size: 7.5px;
+    color: var(--slate);
+    margin-top: 2px;
+  }
+
+  /* Perspective Toggle */
+  .alt-example { display: none; }
+  body.view-work .orig-example { display: none; }
+  body.view-work .alt-example { display: block; }
+  .work-badge {
+    display: inline-block;
+    font-family: var(--sans);
+    font-size: 7.5px;
+    background: var(--slate);
+    color: #fff;
+    padding: 1px 5px;
+    margin-bottom: 4px;
+    letter-spacing: 0.06em;
+  }
+
+  /* Cross-highlight state */
+  body.has-focus [data-concept] {
+    opacity: 0.28;
+    transition: opacity 0.18s ease, box-shadow 0.18s ease;
+  }
+  body.has-focus .is-hot {
+    opacity: 1 !important;
+    box-shadow: 0 0 0 2px rgba(43, 76, 126, 0.28);
+    background: #F4F7FB;
+  }
+  body.has-focus .kw.is-hot {
+    box-shadow: none;
+    background: var(--slate-soft);
+  }
+
+  /* 3-level Dimmer */
+  body.dim-scan .prose { opacity: 0.2; }
+  body.dim-scan .prose .kw { opacity: 1; }
+  body.dim-scan .sec-title,
+  body.dim-scan .rule-box,
+  body.dim-scan .fig { opacity: 1; }
+  body.dim-std .prose { opacity: 0.78; }
+
+  /* Source-kind Filter */
+  body.filter-fact [data-kind="claim"],
+  body.filter-fact [data-kind="analogy"] { opacity: 0.24 !important; }
+  body.filter-claim [data-kind="fact"],
+  body.filter-claim [data-kind="analogy"] { opacity: 0.24 !important; }
+  body.filter-analogy [data-kind="fact"],
+  body.filter-analogy [data-kind="claim"] { opacity: 0.24 !important; }
+
+  /* Worksheet (Page 8) */
+  .ws-paper {
+    border: 1.2px solid var(--ink);
+    padding: 10px 12px;
+    background: #FFFFFF;
+    margin: 4px 0 8px;
+  }
+  .ws-field-label {
+    font-family: var(--sans);
+    font-size: 7.5px;
+    color: var(--slate);
+    letter-spacing: 0.1em;
+    font-weight: 700;
+    margin-bottom: 2px;
+  }
+  .ws-input {
+    width: 100%;
+    border: none;
+    border-bottom: 1px solid var(--ink);
+    font-family: var(--serif);
+    font-size: 9.5px;
+    padding: 3px 2px;
+    margin-bottom: 8px;
+    background: transparent;
+    color: var(--ink);
+    outline: none;
+  }
+  .ws-row {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 0;
+    border-bottom: 0.5px dashed #CBD5E1;
+  }
+  .ws-row input[type="text"] {
+    flex: 1;
+    border: none;
+    background: transparent;
+    font-family: var(--serif);
+    font-size: 9px;
+    color: var(--ink);
+    outline: none;
+  }
+  .ws-row.is-struck input[type="text"] {
+    text-decoration: line-through;
+    color: #9CA3AF;
+  }
+  .ws-row.is-circled {
+    background: #F0F4FA;
+    border: 1px solid var(--slate);
+    padding: 3px 5px;
+    margin: 2px 0;
+  }
+  .ws-mini-btn {
+    border: 0.6px solid #94A3B8;
+    background: #fff;
+    color: #374151;
+    font-size: 7.5px;
+    padding: 1px 4px;
+    cursor: pointer;
+    font-family: var(--sans);
+  }
+  .ws-mini-btn.active {
+    background: var(--slate);
+    color: #fff;
+    border-color: var(--slate);
+  }
+  .ws-steps {
+    list-style: none;
+    padding: 0;
+    margin: 6px 0 0;
+    font-family: var(--serif);
+    font-size: 9px;
+    line-height: 1.55;
+  }
+  .ws-steps li {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 4px;
+  }
+  .ws-steps .n {
+    color: var(--slate);
+    font-family: var(--sans);
+    font-weight: 700;
+    min-width: 11px;
+  }
+
+  /* 5 Questions List */
+  .q-item {
+    margin-bottom: 8px;
+    font-family: var(--serif);
+    font-size: 9.4px;
+    line-height: 1.62;
+  }
+  .q-item b {
+    font-family: var(--serif);
+    font-size: 9.8px;
+    color: var(--ink);
+  }
+
+  /* Cheat sheet view (Rules Only 1-page A4) */
+  #cheat-sheet {
+    display: none;
+  }
+  body.mode-cheatsheet .sheet.normal-page { display: none; }
+  body.mode-cheatsheet #cheat-sheet { display: flex; }
+
+  .cheat-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 12px;
+    margin-top: 8px;
+  }
+  .cheat-card {
+    background: var(--rule-bg);
+    border-left: 2.5px solid var(--slate);
+    padding: 7px 9px;
+    break-inside: avoid;
+  }
+  .cheat-card .cc-head {
+    font-family: var(--sans);
+    font-size: 8px;
+    font-weight: 700;
+    color: var(--slate);
+    margin-bottom: 2px;
+  }
+  .cheat-card p {
+    font-family: var(--sans);
+    font-size: 8.6px;
+    line-height: 1.48;
+    margin: 0;
+    color: #111827;
+  }
+
+  /* Focus Drawer */
+  .drawer {
+    position: fixed;
+    right: -360px;
+    top: 52px;
+    width: 340px;
+    max-width: 92vw;
+    bottom: 16px;
+    background: #FFFFFF;
+    border: 1px solid var(--hairline);
+    border-left: 3px solid var(--slate);
+    box-shadow: -8px 12px 32px rgba(17, 24, 39, 0.16);
+    padding: 16px 18px;
+    z-index: 200;
+    transition: right 0.24s ease;
+    overflow-y: auto;
+  }
+  .drawer.open { right: 12px; }
+  .drawer-close {
+    position: absolute;
+    right: 12px;
+    top: 10px;
+    background: transparent;
+    border: none;
+    font-size: 18px;
+    cursor: pointer;
+    color: var(--muted);
+  }
+  .drawer-kicker {
+    font-size: 9px;
+    letter-spacing: 0.14em;
+    color: var(--slate);
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .drawer-title {
+    font-family: var(--serif);
+    font-size: 17px;
+    margin: 0 0 10px;
+    color: var(--ink);
+  }
+  .drawer-body {
+    font-size: 12.5px;
+    line-height: 1.7;
+    color: #374151;
+  }
+  .drawer-tip {
+    margin-top: 14px;
+    background: var(--rule-bg);
+    padding: 10px 12px;
+    font-size: 11.5px;
+    line-height: 1.6;
+    border-left: 2px solid var(--slate);
+  }
+
+  /* Responsive screen preview */
+  @media screen and (max-width: 840px) {
+    .sheet {
+      width: 100%;
+      height: auto;
+      min-height: 0;
+      padding: 18px 16px;
+    }
+    .cols { grid-template-columns: 1fr; }
+    .cols::before { display: none; }
+    .col-left, .col-right { padding: 0; }
+    .cheat-grid { grid-template-columns: 1fr; }
+  }
+
+  /* A4 Print Perfection */
+  @page {
+    size: A4 portrait;
+    margin: 0;
+  }
+  @media print {
+    html, body {
+      background: #FFFFFF !important;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .toolbar, .concept-bar, .drawer, .step-hint, .ws-mini-btn {
+      display: none !important;
+    }
+    .booklet {
+      padding: 0 !important;
+      gap: 0 !important;
+      display: block !important;
+    }
+    .sheet {
+      width: 210mm !important;
+      height: 297mm !important;
+      box-shadow: none !important;
+      margin: 0 !important;
+      page-break-after: always;
+      break-after: page;
+    }
+    .sheet:last-child {
+      page-break-after: auto;
+      break-after: auto;
+    }
+    body.has-focus [data-concept],
+    body.dim-scan .prose,
+    body.dim-std .prose,
+    body.filter-fact [data-kind],
+    body.filter-claim [data-kind],
+    body.filter-analogy [data-kind] {
+      opacity: 1 !important;
+      box-shadow: none !important;
+      background: transparent !important;
+    }
+    .rule-box { background: var(--rule-bg) !important; }
+    .step-node { opacity: 1 !important; }
+  }
+
+  /* 5 Screen Display Themes */
+  body[data-theme="light"] {
+    --paper: #FFFFFF;
+    --desk: #E5E7EB;
+    --ink: #111827;
+    --prose-ink: #1F2937;
+    --muted: #4B5563;
+    --slate: #2B4C7E;
+    --slate-soft: #DBE4F0;
+    --rule-bg: #ECEFF4;
+    --hairline: #CBD5E1;
+    --fig-bg: transparent;
+  }
+  body[data-theme="dark"] {
+    --paper: #16181D;
+    --desk: #0D0E12;
+    --ink: #F3F4F6;
+    --prose-ink: #D1D5DB;
+    --muted: #9CA3AF;
+    --slate: #93C5FD;
+    --slate-soft: #1E3A5F;
+    --rule-bg: #1F242D;
+    --hairline: #374151;
+    --fig-bg: #F8FAFC;
+  }
+  body[data-theme="monokai"] {
+    --paper: #272822;
+    --desk: #1A1B17;
+    --ink: #F8F8F2;
+    --prose-ink: #E6E6DE;
+    --muted: #A59F85;
+    --slate: #A6E22E;
+    --slate-soft: #3E3D32;
+    --rule-bg: #32332C;
+    --hairline: #49483E;
+    --fig-bg: #FAF9F4;
+  }
+  body[data-theme="kyoto"] {
+    --paper: #F4F1EA;
+    --desk: #E2DDD2;
+    --ink: #1C1917;
+    --prose-ink: #292524;
+    --muted: #57534E;
+    --slate: #3F6212;
+    --slate-soft: #DFE7D0;
+    --rule-bg: #E8E4D8;
+    --hairline: #C7C0B0;
+    --fig-bg: transparent;
+  }
+  body[data-theme="tsumugi"] {
+    --paper: #0B1120;
+    --desk: #050811;
+    --ink: #F1F5F9;
+    --prose-ink: #CBD5E1;
+    --muted: #94A3B8;
+    --slate: #2DD4BF;
+    --slate-soft: #134E4A;
+    --rule-bg: #111B2E;
+    --hairline: #1E293B;
+    --fig-bg: #F8FAFC;
+  }
+
+  /* Dynamic Text Scale */
+  :root { --text-scale: 1; }
+  .prose { font-size: calc(9.8px * var(--text-scale)); color: var(--prose-ink, #1F2937); }
+  .rule-text { font-size: calc(9px * var(--text-scale)); color: var(--prose-ink, #1F2937); }
+  .q-item { font-size: calc(9.4px * var(--text-scale)); }
+  .q-item b { font-size: calc(9.8px * var(--text-scale)); }
+  .ws-steps { font-size: calc(9px * var(--text-scale)); }
+  .cheat-card p { font-size: calc(8.6px * var(--text-scale)); color: var(--prose-ink, #111827); }
+  .sec-title { font-size: calc(15.5px * var(--text-scale)); }
+
+  /* Keep dark-theme figures crisp on a light inset plate */
+  body[data-theme="dark"] .fig,
+  body[data-theme="monokai"] .fig,
+  body[data-theme="tsumugi"] .fig {
+    background: var(--fig-bg);
+    border-radius: 3px;
+    padding: 8px 6px;
+    color: #111827;
+  }
+  body[data-theme="dark"] .fig .fig-caption,
+  body[data-theme="monokai"] .fig .fig-caption,
+  body[data-theme="tsumugi"] .fig .fig-caption {
+    color: #374151;
+  }
+  body[data-theme="dark"] .fig .dot-badge,
+  body[data-theme="monokai"] .fig .dot-badge,
+  body[data-theme="tsumugi"] .fig .dot-badge {
+    color: #2B4C7E;
+    border-color: #2B4C7E;
+  }
+  body[data-theme="dark"] .drawer,
+  body[data-theme="monokai"] .drawer,
+  body[data-theme="tsumugi"] .drawer {
+    background: var(--paper);
+    color: var(--ink);
+  }
+  body[data-theme="dark"] .drawer-body,
+  body[data-theme="monokai"] .drawer-body,
+  body[data-theme="tsumugi"] .drawer-body {
+    color: var(--prose-ink);
+  }
+  body[data-theme="dark"] .concept-bar,
+  body[data-theme="monokai"] .concept-bar,
+  body[data-theme="tsumugi"] .concept-bar {
+    background: var(--rule-bg);
+    color: var(--muted);
+    border-bottom-color: var(--hairline);
+  }
+  body[data-theme="dark"] .concept-chip,
+  body[data-theme="monokai"] .concept-chip,
+  body[data-theme="tsumugi"] .concept-chip {
+    color: var(--ink);
+    border-color: var(--hairline);
+  }
+  body[data-theme="dark"] .ws-paper,
+  body[data-theme="monokai"] .ws-paper,
+  body[data-theme="tsumugi"] .ws-paper {
+    background: var(--rule-bg);
+    border-color: var(--hairline);
+  }
+  body[data-theme="dark"] .ws-input,
+  body[data-theme="monokai"] .ws-input,
+  body[data-theme="tsumugi"] .ws-input,
+  body[data-theme="dark"] .ws-row input[type="text"],
+  body[data-theme="monokai"] .ws-row input[type="text"],
+  body[data-theme="tsumugi"] .ws-row input[type="text"] {
+    color: var(--ink);
+    border-bottom-color: var(--hairline);
+  }
+  body[data-theme="dark"] .run-head,
+  body[data-theme="monokai"] .run-head,
+  body[data-theme="tsumugi"] .run-head {
+    color: var(--muted);
+  }
+  body[data-theme="dark"] .rule-box:hover,
+  body[data-theme="monokai"] .rule-box:hover,
+  body[data-theme="tsumugi"] .rule-box:hover {
+    background: var(--slate-soft);
+  }
+  body[data-theme="dark"] .has-focus .is-hot,
+  body[data-theme="monokai"] .has-focus .is-hot,
+  body[data-theme="tsumugi"] .has-focus .is-hot {
+    background: rgba(255,255,255,0.06);
+  }
+  body[data-theme="dark"] .fig.is-hot,
+  body[data-theme="monokai"] .fig.is-hot,
+  body[data-theme="tsumugi"] .fig.is-hot {
+    background: var(--fig-bg) !important;
+  }
+  body[data-theme="kyoto"] .sheet {
+    box-shadow: 0 8px 28px rgba(28, 25, 23, 0.14);
+  }
+  body[data-theme="kyoto"] .main-title,
+  body[data-theme="kyoto"] .sec-title {
+    font-family: var(--serif);
+    letter-spacing: 0.04em;
+  }
+  body[data-theme="monokai"] .toolbar-brand .tag { background: #F92672; }
+  body[data-theme="tsumugi"] .toolbar-brand .tag { background: #0D9488; }
+  body[data-theme="kyoto"] .toolbar-brand .tag { background: #3F6212; }
+
+  /* Theme select styling in toolbar */
+  
+  .size-ctrl {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 7px;
+  }
+  .size-slider {
+    width: 86px;
+    height: 4px;
+    accent-color: #2DD4BF;
+    cursor: pointer;
+    margin: 0;
+  }
+  .size-readout {
+    min-width: 38px;
+    text-align: center;
+    font-size: 10.5px;
+    font-variant-numeric: tabular-nums;
+    color: #E5E7EB;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    padding: 2px 3px;
+    font-family: var(--sans);
+  }
+  .size-readout:hover { color: #FFFFFF; text-decoration: underline; }
+
+  .ctrl-select {
+    background: #1F2937;
+    color: #F9FAFB;
+    border: none;
+    padding: 4px 8px;
+    font-size: 11px;
+    font-family: var(--sans);
+    cursor: pointer;
+    outline: none;
+  }
+
+  
+  /* Manual 1-column reading mode on desktop */
+  body.layout-1col .sheet {
+    height: auto;
+    min-height: 297mm;
+    max-width: 780px;
+    width: 100%;
+    padding: 18mm 20mm;
+  }
+  body.layout-1col .cols {
+    grid-template-columns: 1fr;
+  }
+  body.layout-1col .cols::before {
+    display: none;
+  }
+  body.layout-1col .col-left,
+  body.layout-1col .col-right {
+    padding: 0;
+  }
+  body.layout-1col .cheat-grid {
+    grid-template-columns: 1fr;
+  }
+
+  /* Print always restores crisp A4 2-column layout */
+  @media print {
+    body.layout-1col .sheet {
+      width: 210mm !important;
+      height: 297mm !important;
+      min-height: 297mm !important;
+      max-width: none !important;
+      padding: 13mm 14mm 12mm !important;
+    }
+    body.layout-1col .cols {
+      grid-template-columns: 1fr 1fr !important;
+    }
+    body.layout-1col .cols::before {
+      display: block !important;
+    }
+    body.layout-1col .col-left { padding-right: 16px !important; }
+    body.layout-1col .col-right { padding-left: 16px !important; }
+    body.layout-1col .cheat-grid {
+      grid-template-columns: 1fr 1fr !important;
+    }
+  }
+
+  /* Reset to crisp light paper on A4 PDF print regardless of screen theme */
+  @media print {
+    body, body[data-theme] {
+      --paper: #FFFFFF !important;
+      --ink: #111827 !important;
+      --prose-ink: #1F2937 !important;
+      --muted: #4B5563 !important;
+      --slate: #2B4C7E !important;
+      --slate-soft: #DBE4F0 !important;
+      --rule-bg: #ECEFF4 !important;
+      --hairline: #CBD5E1 !important;
+      --text-scale: 1 !important;
+      color: #111827 !important;
+    }
+    .fig { background: transparent !important; padding: 4px 2px !important; }
+    .prose { color: #1F2937 !important; }
+    .rule-text { color: #1F2937 !important; }
+  }
+
+</style>
+</head>
+<body data-theme="light">
+
+<header class="toolbar">
+  <div class="toolbar-brand">
+    <span class="tag">/ZINE</span>
+    <span>第一原理思考 — 小冊子型インタラクティブレポート</span>
+  </div>
+  <div class="toolbar-controls">
+    <div class="ctrl-group" role="group" aria-label="読解深度">
+      <span class="ctrl-label">深度</span>
+      <button class="ctrl-btn" data-dim="scan">要点30秒</button>
+      <button class="ctrl-btn" data-dim="std">標準</button>
+      <button class="ctrl-btn active" data-dim="full">全文</button>
+    </div>
+    <div class="ctrl-group" role="group" aria-label="出典フィルタ">
+      <span class="ctrl-label">根拠</span>
+      <button class="ctrl-btn active" data-filter="all">すべて</button>
+      <button class="ctrl-btn" data-filter="fact">事実</button>
+      <button class="ctrl-btn" data-filter="claim">主張</button>
+      <button class="ctrl-btn" data-filter="analogy">例え話</button>
+    </div>
+        <div class="ctrl-group" role="group" aria-label="文字サイズ">
+      <span class="ctrl-label">文字</span>
+      <button class="ctrl-btn" id="size-dec" title="5%小さく">−</button>
+      <div class="size-ctrl">
+        <input class="size-slider" id="size-slider" type="range" min="0.7" max="1.8" step="0.02" value="1" aria-label="文字サイズ倍率">
+      </div>
+      <button class="ctrl-btn" id="size-inc" title="5%大きく">＋</button>
+      <button class="size-readout" id="size-readout" title="クリックで100%にリセット">100%</button>
+    </div>
+    <div class="ctrl-group" role="group" aria-label="画面テーマ">
+      <span class="ctrl-label">テーマ</span>
+      <select class="ctrl-select" id="theme-select" aria-label="画面テーマ選択">
+        <option value="light">Light</option>
+        <option value="kyoto">Kyoto 明朝</option>
+        <option value="dark">Dark</option>
+        <option value="monokai">Monokai</option>
+        <option value="tsumugi">Tsumugi Dark Tiffany</option>
+      </select>
+    </div>
+        <div class="ctrl-group" role="group" aria-label="段組切替">
+      <span class="ctrl-label">段組</span>
+      <button class="ctrl-btn active" data-layout="2col" title="2段組（PCデフォルト）">2段</button>
+      <button class="ctrl-btn" data-layout="1col" title="1段組（ゆったり表示）">1段</button>
+    </div>
+    <button class="action-btn" id="toggle-perspective">例を切替：本の原典</button>
+    <button class="action-btn" id="toggle-cheatsheet">ルールだけ1枚</button>
+    <button class="action-btn" id="btn-print">A4 PDF印刷</button>
+  </div>
+</header>
+
+<div class="concept-bar">
+  <span>連動ハイライト（ホバーまたはクリック）：</span>
+  <button class="concept-chip" data-concept-btn="analogy">まねる / 類推</button>
+  <button class="concept-chip" data-concept-btn="facts">第一原理 / 事実</button>
+  <button class="concept-chip" data-concept-btn="assumptions">思い込み / 習慣</button>
+  <button class="concept-chip" data-concept-btn="rebuild">分解と再構成</button>
+  <button class="concept-chip" data-concept-btn="test">最小化とテスト</button>
+  <button class="concept-chip" data-concept-btn="clarity">問いと平易さ</button>
+  <span class="concept-hint">※ 図解やルール箱をクリックすると詳細解説が開きます</span>
+</div>
+
+<main class="booklet">
+
+  <!-- ==================== PAGE 1 ==================== -->
+  <section class="sheet normal-page" id="page-1">
+    <div class="top-bar"></div>
+    <div class="title-block">
+      <h1 class="main-title">
+        第一原理思考を使って
+        <span class="accent-line">あらゆる問題を解く方法</span>
+      </h1>
+    </div>
+
+    <div class="cols">
+      <div class="col-left">
+        <p class="prose" data-concept="analogy" data-kind="claim">
+          <span class="dropcap">ほ</span>とんどの人は、<span class="kw" data-concept="analogy">まねをすること</span>で問題を解く。他の人が同じ問題にどう対処したかを見て、だいたい同じことをする。日常のたいていの問題ではこれでうまくいくし、時間も大幅に節約できる。<span class="kind-tag" data-kind="claim">主張</span>
+        </p>
+        <p class="prose" data-concept="facts" data-kind="claim">
+          しかし、問題が難しく、新しく、行き詰まっているときには、うまくいかなくなる。誰かの答えをまねると、その答えの土台になった前提も、間違ったものまで含めてすべてまねてしまう。<span class="kw" data-concept="facts">第一原理思考</span>とは、問題を、自分が真実だと知っている少数のことまで分解し、そこから答えを積み上げていく習慣である。
+        </p>
+
+        <article class="sec" data-concept="analogy">
+          <div class="sec-num">第 01 節</div>
+          <h2 class="sec-title">まねること vs. 推論すること</h2>
+          <p class="prose" data-kind="claim">
+            意思決定に至る道は2つある。1つ目はまねること。ほかの人がやってきたことを、それがうまくいったように見えるからという理由でそのままやる。これを<span class="kw" data-concept="analogy">類推による推論</span>という。2つ目は、自分の状況の事実から出発し、
+          </p>
+        </article>
+      </div>
+
+      <div class="col-right">
+        <p class="prose" data-concept="facts" data-kind="claim">
+          そこから答えを導き出すこと。これが<span class="kw" data-concept="facts">第一原理から推論すること</span>である。
+        </p>
+
+        <figure class="fig" data-concept="analogy" data-detail="fig01" data-kind="claim">
+          <svg viewBox="0 0 320 128" xmlns="http://www.w3.org/2000/svg">
+            <rect x="8" y="96" width="304" height="22" rx="3" fill="#DBE4F0" stroke="#2B4C7E" stroke-width="1.2"/>
+            <text x="160" y="111" text-anchor="middle" font-size="10.5" fill="#111827" font-family="sans-serif">事実</text>
+            <circle cx="24" cy="36" r="5" fill="#FFFFFF" stroke="#111827" stroke-width="1.4"/>
+            <circle cx="296" cy="36" r="5" fill="#FFFFFF" stroke="#111827" stroke-width="1.4"/>
+            <text x="24" y="20" text-anchor="middle" font-size="10" fill="#111827">問題</text>
+            <text x="296" y="20" text-anchor="middle" font-size="10" fill="#111827">答え</text>
+            <line x1="32" y1="36" x2="286" y2="36" stroke="#111827" stroke-width="1.3" stroke-dasharray="4 3"/>
+            <polygon points="289,36 282,32 282,40" fill="#111827"/>
+            <text x="160" y="28" text-anchor="middle" font-size="9.5" fill="#4B5563">まねること</text>
+            <path d="M 24 41 C 24 108, 296 108, 296 44" fill="none" stroke="#111827" stroke-width="1.5"/>
+            <polygon points="296,41 292,48 300,48" fill="#111827"/>
+            <text x="160" y="88" text-anchor="middle" font-size="9.5" fill="#111827">推論</text>
+          </svg>
+          <figcaption class="fig-caption">図1：類推の直線ショートカットと、事実を経由する推論の弧</figcaption>
+        </figure>
+
+        <div class="orig-example">
+          <p class="prose" data-concept="analogy" data-kind="analogy">
+            たとえば、何を学ぶかを選ぶ人を思い浮かべてほしい。両親も兄も会計士になった。家族にとってうまくいったので、その選択は安全に感じられる。しかし、その人に合っているか、何が得意か、何を楽しめるかは、誰も確かめていない。まねると理由が見えなくなり、その理由が自分にもはや当てはまらなくなったときに気づけないのだ。<span class="kind-tag" data-kind="analogy">例え話</span>
+          </p>
+        </div>
+        <div class="alt-example">
+          <span class="work-badge">現場応用：品質・組織</span>
+          <p class="prose" data-concept="analogy" data-kind="analogy">
+            たとえば前任者やグローバル本社の手順を「昔からこうだから」とそのまま日本の物流倉庫へ展開するとき。背景にある法規制や温度帯・荷物の動線が違っても、前提を確かめないままコピーすると現場で静かに無理が溜まる。
+          </p>
+        </div>
+
+        <div class="rule-box" data-concept="analogy" data-detail="rule01" data-kind="claim">
+          <div class="rule-label">ルール</div>
+          <p class="rule-text">他の人がやっているから自分もやっている、と気づいたら、立ち止まって、その人たちの理由が自分にも当てはまるか確かめること。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== PAGE 2 ==================== -->
+  <section class="sheet normal-page" id="page-2">
+    <div class="run-head">
+      <span>第一原理思考を使ってあらゆる問題を解く方法</span>
+      <span class="page-no">2</span>
+    </div>
+
+    <div class="cols">
+      <div class="col-left">
+        <article class="sec" data-concept="facts">
+          <div class="sec-num">第 02 節</div>
+          <h2 class="sec-title">第一原理とは何か</h2>
+          <p class="prose" data-kind="fact">
+            第一原理とは、それ以上分解できない<span class="kw" data-concept="facts">事実</span>である。誰かの意見や、物事の通常のやり方には依存しない。2,000年以上前、アリストテレスは第一原理を、何かを知るための最初の基盤だと述べた。<span class="kind-tag" data-kind="fact">事実</span>
+          </p>
+
+          <figure class="fig" data-concept="facts" data-detail="fig02" data-kind="fact">
+            <img class="dot-art" style="width: 170px;" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAV4AAADSCAYAAAACLqgNAAAD40lEQVR4nO3csWkcURRA0R2zFShTAYIVOFMdBpWh2A0YN6DYZRhchzKDBCpAmVr4Dp2sYRmP7/dK5+TDPj3B5UV/GWPsAOh8mD0AwHsjvAAx4QWICS9ATHgBYsILEBNegJjwAsSEFyAmvAAx4QWICS9ATHgBYvvZA3BeLi4PnrM74vXlaZk9A+fDxQsQE16AmPACxIQXICa8ADHhBYgJL0BMeAFiwgsQE16AmPACxIQXICa8ADGvk5F4fnyYPcJJrq5vZo/AO+DiBYgJL0BMeAFiwgsQE16AmPACxIQXICa8ADHhBYgJL0BMeAFiwgsQE16AmNfJSHj1C35z8QLEhBcgJrwAMeEFiAkvQEx4AWLCCxATXoCY8ALEhBcgJrwAMeEFiAkvQGwZY8yegd1ud3F58I844vXlaVnznX0et3afbMvFCxATXoCY8ALEhBcgJrwAMeEFiAkvQEx4AWLCCxATXoCY8ALEhBcgJrwAsf3sAfg7z48Ps0c4ydX1zewRTmKfFFy8ADHhBYgJL0BMeAFiwgsQE16AmPACxIQXICa8ADHhBYgJL0BMeAFiwgsQ8zrZmfNK1bbsk4KLFyAmvAAx4QWICS9ATHgBYsILEBNegJjwAsSEFyAmvAAx4QWICS9ATHgBYssYY/YM/9TF5eFt/4Ervb48LWu+s8/j7HNba/d5Lly8ADHhBYgJL0BMeAFiwgsQE16AmPACxIQXICa8ADHhBYgJL0BMeAFiwgsQ288e4H/1/Pgwe4STXF3fzB7hJPa5Lfs8by5egJjwAsSEFyAmvAAx4QWICS9ATHgBYsILEBNegJjwAsSEFyAmvAAx4QWIeZ3sD7yqtC373JZ9njcXL0BMeAFiwgsQE16AmPACxIQXICa8ADHhBYgJL0BMeAFiwgsQE16AmPACxJYxxqoPP376su7DN+7nj6/Lmu/s8zj73JZ9bmvtPl28ADHhBYgJL0BMeAFiwgsQE16AmPACxIQXICa8ADHhBYgJL0BMeAFiwgsQ29c/+P3b5/onV7m9u589wknsc1v2uS37PM7FCxATXoCY8ALEhBcgJrwAMeEFiAkvQEx4AWLCCxATXoCY8ALEhBcgJrwAMeEFiAkvQEx4AWLCCxATXoCY8ALEhBcgJrwAMeEFiAkvQEx4AWLCCxATXoCY8ALE9vUP3t7d1z/5ptnntuxzW/Z5nIsXICa8ADHhBYgJL0BMeAFiwgsQE16AmPACxIQXICa8ADHhBYgJL0BMeAFiyxhj9gwA74qLFyAmvAAx4QWICS9ATHgBYsILEBNegJjwAsSEFyAmvAAx4QWICS9ATHgBYr8AJflewTd5PuoAAAAASUVORK5CYII=" alt="第一原理のピラミッド（200dpi相当ドットアート）">
+            <figcaption class="fig-caption">図2：信念のピラミッドと最下層の第一原理 <span class="dot-badge">200dpi Dot</span></figcaption>
+          </figure>
+
+          <p class="prose" data-kind="claim">
+            あなたの抱くあらゆる信念は、その下にある別の信念の上に成り立っている。それぞれが何の上に成り立っているのか問い続けると、やがて、それ以上疑いようのないものにたどり着く。それがあなたの第一原理だ。
+          </p>
+          <div class="rule-box" data-concept="facts" data-detail="rule02" data-kind="claim">
+            <div class="rule-label">ルール</div>
+            <p class="rule-text">問題について信じていることは、最下層の事実を除いて、すべて疑ってよいものとして扱うこと。</p>
+          </div>
+        </article>
+
+        <article class="sec" data-concept="assumptions">
+          <div class="sec-num">第 03 節</div>
+          <h2 class="sec-title">事実 vs. 思い込み</h2>
+          <p class="prose" data-kind="claim">
+            人が問題について「知っている」ことのほとんどは事実ではない。それは<span class="kw" data-concept="assumptions">思い込み</span>である。確かめたこともないのに信じていることだ。内側から見ると、
+          </p>
+        </article>
+      </div>
+
+      <div class="col-right">
+        <p class="prose" data-concept="assumptions" data-kind="claim">
+          思い込みは事実とまったく同じに感じられる。だからこそ見つけにくい。
+        </p>
+
+        <figure class="fig" data-concept="assumptions" data-detail="fig03" data-kind="analogy">
+          <svg viewBox="0 0 300 96" xmlns="http://www.w3.org/2000/svg">
+            <text x="72" y="18" text-anchor="middle" font-size="10.5" fill="#111827">事実</text>
+            <text x="218" y="18" text-anchor="middle" font-size="10.5" fill="#111827">思い込み</text>
+            <line x1="20" y1="26" x2="280" y2="26" stroke="#111827" stroke-width="1.2"/>
+            <line x1="145" y1="10" x2="145" y2="90" stroke="#111827" stroke-width="1.2"/>
+            <line x1="36" y1="44" x2="128" y2="44" stroke="#111827" stroke-width="1.6"/>
+            <line x1="164" y1="40" x2="262" y2="40" stroke="#2B4C7E" stroke-width="1.5"/>
+            <line x1="164" y1="53" x2="242" y2="53" stroke="#2B4C7E" stroke-width="1.5"/>
+            <line x1="164" y1="66" x2="270" y2="66" stroke="#2B4C7E" stroke-width="1.5"/>
+            <line x1="164" y1="79" x2="225" y2="79" stroke="#2B4C7E" stroke-width="1.5"/>
+          </svg>
+          <figcaption class="fig-caption">図3：確かな事実は少なく、その周りを多くの思い込みが囲む</figcaption>
+        </figure>
+
+        <div class="orig-example">
+          <p class="prose" data-concept="assumptions" data-kind="analogy">
+            自分は数学が苦手だと言う人を思い浮かべてほしい。その信念がどこから来たのか探ると、12歳のときに受けたテストで一度失敗し、先生にため息をつかれたことしか見つからない。事実は、一度失敗したことだ。数学が苦手だという思い込みが、以来、多くの選択を静かに決めてきた。<span class="kind-tag" data-kind="analogy">例え話</span>
+          </p>
+        </div>
+        <div class="alt-example">
+          <span class="work-badge">現場応用：品質・組織</span>
+          <p class="prose" data-concept="assumptions" data-kind="analogy">
+            「このベンダーは毎回遅れる」という信念も、調べると半年前に仕様変更の連絡が1回遅れただけかもしれない。事実（1件の遅延履歴）と思い込み（常に信頼できない）を分けるだけで打つ手が変わる。
+          </p>
+        </div>
+
+        <div class="rule-box" data-concept="assumptions" data-detail="rule03" data-kind="claim">
+          <div class="rule-label">ルール</div>
+          <p class="rule-text">問題について信じていることをすべて書き出すこと。各信念の横に「事実」か「思い込み」と書く。自分で確かめたものだけを事実と数えること。</p>
+        </div>
+
+        <article class="sec" data-concept="facts">
+          <div class="sec-num">第 04 節</div>
+          <h2 class="sec-title">底にたどり着くまで「なぜ」と問う</h2>
+          <p class="prose" data-kind="fact">
+            問題の下を掘る最も速い方法は、なぜそれが起きるのかを問い、その答えに対してさらに「なぜ」と問い続けることだ。トヨタはこれを工場の標準的な手法とし、<span class="kw" data-concept="facts">5回のなぜ</span>と呼んだ。たいてい5回ほど繰り返せば、本当の原因にたどり着くからである。<span class="kind-tag" data-kind="fact">事実</span>
+          </p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== PAGE 3 ==================== -->
+  <section class="sheet normal-page" id="page-3">
+    <div class="run-head">
+      <span>第一原理思考を使ってあらゆる問題を解く方法</span>
+      <span class="page-no">3</span>
+    </div>
+
+    <div class="cols">
+      <div class="col-left">
+        <figure class="fig" data-concept="facts" data-step-group="five-whys" data-detail="fig04" data-kind="analogy">
+          <svg viewBox="0 0 300 176" xmlns="http://www.w3.org/2000/svg">
+            <g class="step-node" data-step="1">
+              <rect x="30" y="6" width="240" height="24" rx="4" fill="#FFFFFF" stroke="#111827" stroke-width="1.2"/>
+              <text x="150" y="22" text-anchor="middle" font-size="10" fill="#111827">仕事に遅刻する</text>
+            </g>
+            <g class="step-node" data-step="2">
+              <line x1="150" y1="30" x2="150" y2="48" stroke="#111827" stroke-width="1.1"/>
+              <polygon points="150,51 146,45 154,45" fill="#111827"/>
+              <text x="158" y="43" font-size="8.5" fill="#4B5563">なぜ？</text>
+              <rect x="30" y="51" width="240" height="24" rx="4" fill="#FFFFFF" stroke="#111827" stroke-width="1.2"/>
+              <text x="150" y="67" text-anchor="middle" font-size="10" fill="#111827">家を出るのが遅い</text>
+            </g>
+            <g class="step-node" data-step="3">
+              <line x1="150" y1="75" x2="150" y2="93" stroke="#111827" stroke-width="1.1"/>
+              <polygon points="150,96 146,90 154,90" fill="#111827"/>
+              <text x="158" y="88" font-size="8.5" fill="#4B5563">なぜ？</text>
+              <rect x="30" y="96" width="240" height="24" rx="4" fill="#FFFFFF" stroke="#111827" stroke-width="1.2"/>
+              <text x="150" y="112" text-anchor="middle" font-size="10" fill="#111827">鍵を探している</text>
+            </g>
+            <g class="step-node" data-step="4">
+              <line x1="150" y1="120" x2="150" y2="138" stroke="#2B4C7E" stroke-width="1.4"/>
+              <polygon points="150,141 146,135 154,135" fill="#2B4C7E"/>
+              <text x="158" y="133" font-size="8.5" fill="#2B4C7E">なぜ？</text>
+              <rect x="30" y="141" width="240" height="26" rx="4" fill="#DBE4F0" stroke="#2B4C7E" stroke-width="1.4"/>
+              <text x="150" y="158" text-anchor="middle" font-size="10" font-weight="700" fill="#111827">鍵の置き場所が決まっていない</text>
+            </g>
+          </svg>
+          <div class="step-hint">クリックするたびに1段ずつ掘り下げ表示</div>
+          <figcaption class="fig-caption">図4：なぜを3段掘ると、性格ではなく仕組みに到達する</figcaption>
+        </figure>
+
+        <p class="prose" data-concept="facts" data-kind="analogy">
+          ほぼ毎朝、仕事に遅刻する人を思い浮かべてほしい。予定より10分遅く家を出るからだ。その10分を、鍵と財布と社員証を探して過ごすからだ。本当の原因は、起きるのが遅いことでも、だらしない人であることでもない。鍵の置き場所が決まっていないことであり、玄関のそばにボウルを置けば解決する。<span class="kind-tag" data-kind="analogy">例え話</span>
+        </p>
+
+        <div class="rule-box" data-concept="facts" data-detail="rule04" data-kind="claim">
+          <div class="rule-label">ルール</div>
+          <p class="rule-text">問題が繰り返し起きるなら、なぜ起きたのかを問い、その答えにも「なぜ」と問うこと。自分で直接変えられるものにたどり着いたら止める。</p>
+        </div>
+
+        <article class="sec" data-concept="rebuild">
+          <div class="sec-num">第 05 節</div>
+          <h2 class="sec-title">部分に分解する</h2>
+          <p class="prose" data-kind="claim">
+            大きな問題は、ひとかたまりでは考えにくい。部分に分解すると、たいていいくつかの小さな問題になり、そのうちのいくつかは、全体で見たときよりずっと簡単になる。
+          </p>
+        </article>
+      </div>
+
+      <div class="col-right">
+        <figure class="fig" data-concept="rebuild" data-detail="fig05" data-kind="fact">
+          <div style="display:flex; align-items:center; justify-content:center; gap:10px;">
+            <img class="dot-art" style="width: 105px;" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAPcAAAFFCAYAAAAw+XuZAAAFHklEQVR4nO3doYpUYRiA4RnZLtjU6oILtl00egULNpPdbLCK1WC2m2yCV2BUtAkraFWb4BWMwaxwfnbOOfv6PP1wfmbm5Svz8W93u92GlitXb07+Un/++Lzdx1lYzqWlDwDsh7ghStwQJW6IEjdEiRuixA1R4oYocUOUuCFK3BAlbojaWhxZt5ElkLlYNlk3kxuixA1R4oYocUOUuCFK3BAlbogSN0SJG6LEDVHihihxQ9TB0gf4n4wsgXw5+7iPo5wLN5usm8kNUeKGKHFDlLghStwQJW6IEjdEiRuixA1R4oYocUOUuCHKjSODaksgczk8Op78jGWTMSY3RIkbosQNUeKGKHFDlLghStwQJW6IEjdEiRuixA1R4oYocUOUuCFK3BAlbogSN0SJG6LEDVHihihxQ5S4IUrcECVuiBI3RLlxZDN2ewjr5pYSkxuyxA1R4oYocUOUuCFK3BAlbogSN0SJG6LEDVHihihxQ9TB0ge4qN5/eLf0Ef4bt0/uLH2EC8nkhihxQ5S4IUrcECVuiBI3RIkbosQNUeKGKHFDlLghStwQZXFk5e49fL70Ef7q9YtHSx+BfzC5IUrcECVuiBI3RIkbosQNUeKGKHFDlLghStwQJW6IEjdEWRyZ0cgSyNuXj/dwkvNx98Gzyc9YNpmPyQ1R4oYocUOUuCFK3BAlbogSN0SJG6LEDVHihihxQ5S4IUrcECVuiBI3RIkbosQNUeKGKHFDlLghStwQJW6IEjdEiRuixA1RbhyZ0chtGyO3eszF7SHrZnJDlLghStwQJW6IEjdEiRuixA1R4oYocUOUuCFK3BAlboiyOLJyljMYZXJDlLghStwQJW6IEjdEiRuixA1R4oYocUOUuCFK3BAlbogSN0SJG6LEDVHihihxQ5S4IUrcECVuiBI3RIkbosQNUeKGKHFDlLghStwQJW6IEjdEiRuixA1R4oYocUOUuCFK3BAlbogSN0SJG6IOlj7Aebty9eZu6TOwvJHfwc8fn7f7OMtSTG6IEjdEiRuixA1R4oYocUOUuCFK3BAlbogSN0SJG6LEDVGrXhwZ+fP/l7OPk99zeHQ8+RnWbeR3UFs2MbkhStwQJW6IEjdEiRuixA1R4oYocUOUuCFK3BAlbogSN0TNtjgy1xIIjKotm5jcECVuiBI3RIkbosQNUeKGKHFDlLghStwQJW6IEjdEiRuihhZHLIHAH2teNjG5IUrcECVuiBI3RIkbosQNUeKGKHFDlLghStwQJW6IEjdEzXbjyOHR8VyvAr+3jckNWeKGKHFDlLghStwQJW6IEjdEiRuixA1R4oYocUOUuCFqu9tNvvwgZ+QGCNZt5IaOGpMbosQNUeKGKHFDlLghStwQJW6IEjdEiRuixA1R4oYocUOUxZFBt06fTP7gvn94Nfk9a16AGFm4uXZyf/J7Pr15utrPYM1MbogSN0SJG6LEDVHihihxQ5S4IUrcECVuiBI3RIkbosQNUQdLH+CiGllmuHW6SW3pWAJZN5MbosQNUeKGKHFDlLghStwQJW6IEjdEiRuixA1R4oYocUOUG0dW7uu3X5O/oBvXL09ezpjrPczH5IYocUOUuCFK3BAlbogSN0SJG6LEDVHihihxQ5S4IUrcEGVxJMgSCJuNyQ1Z4oYocUOUuCFK3BAlbogSN0SJG6LEDVHihihxQ5S4IcriCESZ3BAlbogSN0SJG6LEDVHihihxQ5S4IUrcECVuiBI3RIkbon4DIjORmMJqsVsAAAAASUVORK5CYII=" alt="ロケット分解（200dpi相当ドットアート）">
+            <svg viewBox="0 0 155 120" style="width:145px;" xmlns="http://www.w3.org/2000/svg">
+              <text x="4" y="18" font-size="8.5" fill="#4B5563">ロケット販売価格の構成比</text>
+              <text x="4" y="42" font-size="8.5" fill="#111827">市場の材料費</text>
+              <rect x="4" y="47" width="6" height="14" fill="#2B4C7E"/>
+              <text x="15" y="58" font-size="9" font-weight="700" fill="#2B4C7E">約 2%</text>
+              <text x="4" y="82" font-size="8.5" fill="#111827">従来の製造・流通等</text>
+              <rect x="4" y="87" width="140" height="14" fill="#DBE4F0" stroke="#111827" stroke-width="0.9"/>
+              <text x="74" y="98" text-anchor="middle" font-size="8.5" fill="#111827">約 98%</text>
+            </svg>
+          </div>
+          <figcaption class="fig-caption">図5：材料（アルミ・チタン・銅・炭素繊維・燃料）は価格の約2% <span class="dot-badge">200dpi Dot</span></figcaption>
+        </figure>
+
+        <p class="prose" data-concept="rebuild" data-kind="fact">
+          2000年代初頭、イーロン・マスクは火星へロケットを送りたいと考えたが、1機で数千万ドルもすることが分かった。そこで彼は、ロケットが実際に何でできているのかを問うた。市場価格を合計すると、完成品の販売価格の<span class="kw" data-concept="rebuild">約2%</span>だった。残りの価格は、従来のつくり方・売られ方から来ていた。<span class="kind-tag" data-kind="fact">事実</span>
+        </p>
+
+        <div class="rule-box" data-concept="rebuild" data-detail="rule05" data-kind="claim">
+          <div class="rule-label">ルール</div>
+          <p class="rule-text">問題を部分に分解し、一つひとつを別々に見ること。最もコストがかかる部分は、予想していた部分ではないことが多い。</p>
+        </div>
+
+        <article class="sec" data-concept="clarity">
+          <div class="sec-num">第 06 節</div>
+          <h2 class="sec-title">本当の目標を見つける</h2>
+          <p class="prose" data-kind="claim">
+            人はしばしば、自分が欲しいものと、それを手に入れる方法だと思い込んでいるものを混同する。マーケティングには古い言い回しがある。人はドリルが欲しいのではない。壁に開ける穴が欲しいのだ。
+          </p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== PAGE 4 ==================== -->
+  <section class="sheet normal-page" id="page-4">
+    <div class="run-head">
+      <span>第一原理思考を使ってあらゆる問題を解く方法</span>
+      <span class="page-no">4</span>
+    </div>
+
+    <div class="cols">
+      <div class="col-left">
+        <figure class="fig" data-concept="clarity" data-detail="fig06" data-kind="analogy">
+          <svg viewBox="0 0 300 104" xmlns="http://www.w3.org/2000/svg">
+            <text x="64" y="24" text-anchor="end" font-size="10" fill="#111827">ドリル</text>
+            <text x="64" y="54" text-anchor="end" font-size="10" fill="#111827">フック</text>
+            <text x="64" y="84" text-anchor="end" font-size="10" fill="#111827">近所の人</text>
+            <line x1="74" y1="20" x2="212" y2="50" stroke="#111827" stroke-width="1.2"/>
+            <line x1="74" y1="50" x2="212" y2="50" stroke="#2B4C7E" stroke-width="1.4"/>
+            <line x1="74" y1="80" x2="212" y2="50" stroke="#111827" stroke-width="1.2"/>
+            <polygon points="216,50 209,46 209,54" fill="#111827"/>
+            <rect x="220" y="10" width="42" height="80" rx="2" fill="#ECEFF4" stroke="#111827" stroke-width="1.2"/>
+            <circle cx="241" cy="50" r="8" fill="#FFFFFF" stroke="#2B4C7E" stroke-width="1.5"/>
+            <text x="241" y="101" text-anchor="middle" font-size="9.5" fill="#111827">穴</text>
+          </svg>
+          <figcaption class="fig-caption">図6：手段を固定せず「達成したい状態（穴）」だけを切り出す</figcaption>
+        </figure>
+
+        <p class="prose" data-concept="clarity" data-kind="analogy">
+          穴が欲しいのだと分かっている人は、代わりに粘着フックを使うかもしれないし、近所の人からドリルを借りるかもしれない。本当に達成しようとしていることは何かを問うと、最初の思いつきが隠していた答えが見えてくる。
+        </p>
+
+        <div class="rule-box" data-concept="clarity" data-detail="rule06" data-kind="claim">
+          <div class="rule-label">ルール</div>
+          <p class="rule-text">解決策を探す前に、本当に達成しようとしていることを、解決策に一切触れずに書き出すこと。</p>
+        </div>
+
+        <article class="sec" data-concept="assumptions">
+          <div class="sec-num">第 07 節</div>
+          <h2 class="sec-title">本当の限界 vs. 受け継いだ限界</h2>
+          <p class="prose" data-kind="claim">
+            限界の中には事実から生まれるものがあり、それには対処しなければならない。別の限界は習慣から生まれる。ずっと昔に誰かが、もう存在しない理由のために決めたもので、以来、誰も問うことなく従ってきた。
+          </p>
+          <figure class="fig" data-concept="assumptions" data-detail="fig07" data-kind="analogy">
+            <svg viewBox="0 0 300 92" xmlns="http://www.w3.org/2000/svg">
+              <path d="M 60 52 C 75 18, 225 18, 240 52 Z" fill="#ECEFF4" stroke="#111827" stroke-width="1.2"/>
+              <polygon points="82,52 218,52 204,76 96,76" fill="#FFFFFF" stroke="#111827" stroke-width="1.2"/>
+              <line x1="82" y1="22" x2="82" y2="56" stroke="#2B4C7E" stroke-width="1.1" stroke-dasharray="3 2"/>
+              <line x1="218" y1="22" x2="218" y2="56" stroke="#2B4C7E" stroke-width="1.1" stroke-dasharray="3 2"/>
+              <text x="82" y="16" text-anchor="middle" font-size="8.5" fill="#2B4C7E">切る</text>
+              <text x="218" y="16" text-anchor="middle" font-size="8.5" fill="#2B4C7E">切る</text>
+              <text x="150" y="42" text-anchor="middle" font-size="9.5" fill="#111827">ハム</text>
+              <text x="150" y="88" text-anchor="middle" font-size="8.5" fill="#4B5563">祖母の小さな焼き型</text>
+            </svg>
+            <figcaption class="fig-caption">図7：理由が消えた後もルールだけが3世代残る構造</figcaption>
+          </figure>
+        </article>
+      </div>
+
+      <div class="col-right">
+        <p class="prose" data-concept="assumptions" data-kind="analogy">
+          ハムをオーブンに入れる前に、いつも両端を切り落とす女性についての古い話がある。祖母に尋ねると、彼女のオーブン用の焼き型はハム1本分には小さすぎたため、収まるように両端を切り落としていたのだ。3世代が、1つの小さな焼き型のためにつくられたルールに従ってきた。<span class="kind-tag" data-kind="analogy">例え話</span>
+        </p>
+
+        <div class="rule-box" data-concept="assumptions" data-detail="rule07" data-kind="claim">
+          <div class="rule-label">ルール</div>
+          <p class="rule-text">誰かに「そういうものだ」と言われたら、最初にそれを決めたのは誰で、なぜかを尋ねること。その理由がもはや当てはまらないなら、そのルールも当てはまらない。</p>
+        </div>
+
+        <article class="sec" data-concept="test">
+          <div class="sec-num">第 08 節</div>
+          <h2 class="sec-title">最小のものと比較する</h2>
+          <p class="prose" data-kind="claim">
+            役に立つテストは、ゼロから始めたとしたら、そのものの最も単純で、最も安く、最も速い形はどうなるかを問うことだ。その<span class="kw" data-concept="test">最小のもの</span>と、いまやっていることとの差が、必要性ではなく習慣である割合を示す。
+          </p>
+
+          <figure class="fig" data-concept="test" data-detail="fig08" data-kind="analogy">
+            <svg viewBox="0 0 300 84" xmlns="http://www.w3.org/2000/svg">
+              <line x1="76" y1="6" x2="76" y2="78" stroke="#6B7280" stroke-width="1" stroke-dasharray="3 3"/>
+              <text x="68" y="26" text-anchor="end" font-size="9.5" fill="#111827">現在</text>
+              <rect x="76" y="13" width="194" height="20" rx="2" fill="#ECEFF4" stroke="#111827" stroke-width="1.2"/>
+              <text x="173" y="27" text-anchor="middle" font-size="9" fill="#111827">誰も読まないページ（約3時間）</text>
+              <text x="68" y="61" text-anchor="end" font-size="9.5" fill="#2B4C7E" font-weight="700">最小</text>
+              <rect x="76" y="48" width="20" height="20" rx="2" fill="#DBE4F0" stroke="#2B4C7E" stroke-width="1.3"/>
+              <text x="104" y="62" font-size="9" fill="#2B4C7E" font-weight="700">20分（必要な3つの数字）</text>
+            </svg>
+            <figcaption class="fig-caption">図8：週次報告書（10ページ）における機能と習慣の差</figcaption>
+          </figure>
+
+          <p class="prose" data-kind="analogy">
+            毎週金曜の午後、10ページの週次報告書を書く人を思い浮かべてほしい。上司が来週の計画を立てるために使っているのは、その中の3つの数字だけ。まとめるのに20分。残りの3時間は、誰も読まないページに費やされている。
+          </p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== PAGE 5 ==================== -->
+  <section class="sheet normal-page" id="page-5">
+    <div class="run-head">
+      <span>第一原理思考を使ってあらゆる問題を解く方法</span>
+      <span class="page-no">5</span>
+    </div>
+
+    <div class="cols">
+      <div class="col-left">
+        <div class="rule-box" data-concept="test" data-detail="rule08" data-kind="claim">
+          <div class="rule-label">ルール</div>
+          <p class="rule-text">時間やお金が多くかかるものについては、仕事を果たせる最小の形を割り出すこと。そのうえで、なぜそれ以上のことをしているのかを問う。</p>
+        </div>
+
+        <article class="sec" data-concept="rebuild">
+          <div class="sec-num">第 09 節</div>
+          <h2 class="sec-title">ゼロから組み直す</h2>
+          <p class="prose" data-kind="claim">
+            問題を分解するのは仕事の半分にすぎない。もう半分は、以前のやり方をまねせずに、事実を新しい方法で<span class="kw" data-concept="rebuild">組み立て直すこと</span>だ。
+          </p>
+
+          <figure class="fig" data-concept="rebuild" data-detail="fig09" data-kind="analogy">
+            <img class="dot-art" style="width: 196px;" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAV4AAAC2CAYAAACRS+VBAAADn0lEQVR4nO3csWlbURSA4ShkAncewGBDOs8R8BiuvUDIAq49hiFzuAtY4AHUaQVlgUciLvL/dO3v6x86HMHPrc7mcDh8AaDzde0BAD4b4QWICS9ATHgBYsILEBNegJjwAsSEFyAmvAAx4QWICS9ATHgBYsILEPs2+uHF5fUUZ832u+2m/D17OQ/ff/yc4n+o/fn9a+h/t89lo/v04gWICS9ATHgBYsILEBNegJjwAsSEFyAmvAAx4QWICS9ATHgBYsILEBNegNjwdbJRb68vQ99d3dyeeJLzYi/n4fnpYe0RjnJ3/7j2CEexz2VevAAx4QWICS9ATHgBYsILEBNegJjwAsSEFyAmvAAx4QWICS9ATHgBYsILEMuvk7mmtcxezsMsV79mYZ/LvHgBYsILEBNegJjwAsSEFyAmvAAx4QWICS9ATHgBYsILEBNegJjwAsSEFyA2fJ1sv9tuTjnI/1xcXh/K70bVewHm48ULEBNegJjwAsSEFyAmvAAx4QWICS9ATHgBYsILEBNegJjwAsSEFyAmvACx4etks3h7fRn67urm9sST/Ft9RW3UR7++9vz0sPYIR7m7f1x7hKPY5zIvXoCY8ALEhBcgJrwAMeEFiAkvQEx4AWLCCxATXoCY8ALEhBcgJrwAMeEFiH3462T1lbHaLNfXZjHL1a9Z2OcyL16AmPACxIQXICa8ADHhBYgJL0BMeAFiwgsQE16AmPACxIQXICa8ADHhBYgNXye7uLw+nHKQ97LfbTdrz/CeXBmD+XjxAsSEFyAmvAAx4QWICS9ATHgBYsILEBNegJjwAsSEFyAmvAAx4QWICS9AbPg62ai315eh72a5wuVq29yenx7WHuEod/ePa49wFPtc5sULEBNegJjwAsSEFyAmvAAx4QWICS9ATHgBYsILEBNegJjwAsSEFyAmvACx/DrZLFfGah/9atssZrn6NQv7XObFCxATXoCY8ALEhBcgJrwAMeEFiAkvQEx4AWLCCxATXoCY8ALEhBcgJrwAseHrZPvddnPKQT47V8bg8/DiBYgJL0BMeAFiwgsQE16AmPACxIQXICa8ADHhBYgJL0BMeAFiwgsQE16A2OZwOKw9A8Cn4sULEBNegJjwAsSEFyAmvAAx4QWICS9ATHgBYsILEBNegJjwAsSEFyAmvAAx4QWICS9ATHgBYsILEBNegJjwAsSEFyAmvAAx4QWICS9ATHgBYsILEBNegJjwAsT+AqzyXNGXZ1+FAAAAAElFTkSuQmCC" alt="事実のブロック再構成（200dpi相当ドットアート）">
+            <figcaption class="fig-caption">図9：バラバラの事実を、前例に縛られず新しい構造に組み直す <span class="dot-badge">200dpi Dot</span></figcaption>
+          </figure>
+
+          <p class="prose" data-kind="fact">
+            ロケットの材料費がそれほど安いと知ったマスクは、SpaceXを設立し、原材料を買い、部品のほとんどを自社でつくった。その後の数年で、同社はロケットを着陸させ、再び飛ばすことを学んだ。材料はずっと安かったのだ。変わったのは、誰かがそれらを使って、事実そのものから組み立てたことだった。<span class="kind-tag" data-kind="fact">事実</span>
+          </p>
+        </article>
+      </div>
+
+      <div class="col-right">
+        <div class="rule-box" data-concept="rebuild" data-detail="rule09" data-kind="claim">
+          <div class="rule-label">ルール</div>
+          <p class="rule-text">事実が手に入ったら、答えはその事実だけから設計すること。他の人がどうやっているかと比較するのは、答えが完成した後にだけ行う。</p>
+        </div>
+
+        <article class="sec" data-concept="clarity">
+          <div class="sec-num">第 10 節</div>
+          <h2 class="sec-title">簡単に説明する</h2>
+          <p class="prose" data-kind="claim">
+            何かを平易な言葉で説明できないなら、おそらくまだ十分に分解できていない。難しい言葉や専門用語は、理解が止まっている場所をちょうど覆い隠すことが多い。
+          </p>
+
+          <figure class="fig" data-concept="clarity" data-detail="fig10" data-kind="analogy">
+            <svg viewBox="0 0 300 72" xmlns="http://www.w3.org/2000/svg">
+              <text x="86" y="24" text-anchor="end" font-size="9.5" fill="#4B5563">難しい言葉</text>
+              <circle cx="102" cy="20" r="4.5" fill="#FFFFFF" stroke="#111827" stroke-width="1.3"/>
+              <path d="M 107 20 C 122 8, 138 32, 154 20 C 170 8, 186 30, 200 20" fill="none" stroke="#111827" stroke-width="1.2" stroke-dasharray="3 2"/>
+              <text x="210" y="24" font-size="9.5" fill="#4B5563">迷う</text>
+
+              <text x="86" y="56" text-anchor="end" font-size="9.5" fill="#111827" font-weight="700">平易な言葉</text>
+              <circle cx="102" cy="52" r="4.5" fill="#FFFFFF" stroke="#2B4C7E" stroke-width="1.4"/>
+              <line x1="107" y1="52" x2="196" y2="52" stroke="#2B4C7E" stroke-width="1.6"/>
+              <polygon points="200,52 193,48 193,56" fill="#2B4C7E"/>
+              <text x="210" y="56" font-size="9.5" fill="#2B4C7E" font-weight="700">分かった</text>
+            </svg>
+            <figcaption class="fig-caption">図10：平易な言葉は、理解の純度を試すリトマス試験紙</figcaption>
+          </figure>
+
+          <p class="prose" data-kind="fact">
+            物理学者のリチャード・ファインマンはかつて、1年生向けに物理学の難しい論点についての講義を準備するよう頼まれた。数日後、彼は「できなかった」と言って戻ってきた。学生のレベルまで落とし込めないなら、それはまだ誰も本当に理解していないという意味だ、と彼は言った。<span class="kind-tag" data-kind="fact">事実</span>
+          </p>
+
+          <div class="rule-box" data-concept="clarity" data-detail="rule10" data-kind="claim">
+            <div class="rule-label">ルール</div>
+            <p class="rule-text">その問題について何も知らない人に、声に出して説明すること。言葉に詰まったり、格好つけた言葉に頼ったりする場所こそ、まだ理解していないものを見つけた場所である。</p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== PAGE 6 ==================== -->
+  <section class="sheet normal-page" id="page-6">
+    <div class="run-head">
+      <span>第一原理思考を使ってあらゆる問題を解く方法</span>
+      <span class="page-no">6</span>
+    </div>
+
+    <div class="cols">
+      <div class="col-left">
+        <article class="sec" data-concept="test">
+          <div class="sec-num">第 11 節</div>
+          <h2 class="sec-title">信じる前にテストする</h2>
+          <p class="prose" data-kind="claim">
+            第一原理から組み立てた答えは、その土台にある事実と同じくらいしか良くならない。「事実」の一つが思い込みだと判明すれば、その上に築いたものはすべて間違っている可能性がある。
+          </p>
+
+          <figure class="fig" data-concept="test" data-step-group="small-test" data-detail="fig11" data-kind="claim">
+            <svg viewBox="0 0 300 94" xmlns="http://www.w3.org/2000/svg">
+              <g class="step-node" data-step="1">
+                <rect x="8" y="34" width="60" height="24" rx="4" fill="#FFFFFF" stroke="#111827" stroke-width="1.2"/>
+                <text x="38" y="50" text-anchor="middle" font-size="9.5">計画</text>
+              </g>
+              <g class="step-node" data-step="2">
+                <line x1="68" y1="46" x2="88" y2="46" stroke="#111827" stroke-width="1.2"/>
+                <polygon points="91,46 85,42 85,50" fill="#111827"/>
+                <rect x="91" y="34" width="84" height="24" rx="4" fill="#ECEFF4" stroke="#111827" stroke-width="1.2"/>
+                <text x="133" y="50" text-anchor="middle" font-size="9.5">小さなテスト</text>
+              </g>
+              <g class="step-node" data-step="3">
+                <line x1="175" y1="42" x2="210" y2="20" stroke="#111827" stroke-width="1.2"/>
+                <polygon points="213,18 206,18 210,24" fill="#111827"/>
+                <text x="186" y="21" font-size="8" fill="#111827">うまくいく</text>
+                <rect x="215" y="6" width="76" height="24" rx="4" fill="#FFFFFF" stroke="#111827" stroke-width="1.2"/>
+                <text x="253" y="22" text-anchor="middle" font-size="9.5">実行する</text>
+
+                <line x1="175" y1="50" x2="210" y2="72" stroke="#2B4C7E" stroke-width="1.2"/>
+                <polygon points="213,74 206,74 210,68" fill="#2B4C7E"/>
+                <text x="182" y="75" font-size="8" fill="#2B4C7E">失敗する</text>
+                <rect x="215" y="62" width="76" height="24" rx="4" fill="#DBE4F0" stroke="#2B4C7E" stroke-width="1.2"/>
+                <text x="253" y="78" text-anchor="middle" font-size="9.5">止める</text>
+              </g>
+            </svg>
+            <div class="step-hint">クリックするたびに分岐を再生</div>
+            <figcaption class="fig-caption">図11：大きく賭ける前に、最も脆い前提だけ検証する</figcaption>
+          </figure>
+
+          <p class="prose" data-kind="analogy">
+            自宅でケーキを売って生計を立てられると計算した人は、「近所の人が1つ30ドル払う」という信念にすべてがかかっている。仕事を辞める前に、週末の市場で数回売ってテストすれば、失うのは収入ではなく数回の週末だけだ。
+          </p>
+
+          <div class="rule-box" data-concept="test" data-detail="rule11" data-kind="claim">
+            <div class="rule-label">ルール</div>
+            <p class="rule-text">新しい計画が最も依存している信念を一つ見つけ、計画に踏み切る前に、小さく安い方法でテストすること。</p>
+          </div>
+        </article>
+
+        <article class="sec" data-concept="analogy">
+          <div class="sec-num">第 12 節</div>
+          <h2 class="sec-title">使わないほうがいいとき</h2>
+          <p class="prose" data-kind="claim">
+            第一原理思考は遅く、疲れる。あらゆる意思決定に使えば、ほかのことをする時間がなくなる。うまくいくものをまねることが、日常の
+          </p>
+        </article>
+      </div>
+
+      <div class="col-right">
+        <p class="prose" data-concept="analogy" data-kind="claim">
+          たいていのことには正しい選択である。ゆで卵の作り方をゼロから推論する必要はない。
+        </p>
+
+        <figure class="fig" data-concept="analogy" data-detail="fig12" data-kind="claim">
+          <svg viewBox="0 0 300 94" xmlns="http://www.w3.org/2000/svg">
+            <line x1="78" y1="84" x2="222" y2="84" stroke="#111827" stroke-width="1.3"/>
+            <polygon points="150,24 134,84 166,84" fill="#FFFFFF" stroke="#111827" stroke-width="1.2"/>
+            <line x1="56" y1="22" x2="244" y2="38" stroke="#111827" stroke-width="1.4"/>
+            <path d="M 46 38 Q 68 50 90 38 Z" fill="#FFFFFF" stroke="#111827" stroke-width="1.1"/>
+            <circle cx="68" cy="34" r="5" fill="#ECEFF4" stroke="#111827" stroke-width="1"/>
+            <text x="68" y="61" text-anchor="middle" font-size="8.8" fill="#111827">小さい：まねる</text>
+            <path d="M 210 54 Q 232 66 254 54 Z" fill="#FFFFFF" stroke="#111827" stroke-width="1.1"/>
+            <rect x="223" y="38" width="18" height="16" rx="2" fill="#DBE4F0" stroke="#2B4C7E" stroke-width="1.2"/>
+            <text x="232" y="75" text-anchor="middle" font-size="8.8" fill="#2B4C7E" font-weight="700">大きい：掘り下げる</text>
+          </svg>
+          <figcaption class="fig-caption">図12：可逆で小さな判断は類推に任せ、重大な問題に集中する</figcaption>
+        </figure>
+
+        <p class="prose" data-concept="facts" data-kind="claim">
+          この労力が見合うのは3つの場合だ。①行き詰まって通常の答えが効かなくなったとき。②意思決定が大きく取り消しが難しいとき。③周りの全員が理由を言えないまま同じことをしているとき。
+        </p>
+
+        <div class="rule-box" data-concept="analogy" data-detail="rule12" data-kind="claim">
+          <div class="rule-label">ルール</div>
+          <p class="rule-text">小さな日常の意思決定ではまねること。第一原理思考は、行き詰まった問題や、大きなものがかかっている問題のために取っておくこと。</p>
+        </div>
+
+        <article class="sec" data-concept="rebuild">
+          <div class="sec-num">第 13 節</div>
+          <h2 class="sec-title">実例：体を鍛える時間がない</h2>
+          <p class="prose" data-kind="analogy">
+            マークは体を鍛えたいが、長時間働き時間がないと言う。彼の中では「ジムに入会し、車で通い、週4回・1時間」だ。分解すると、その計画は3つの思い込みの上に成り立っている。
+          </p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== PAGE 7 ==================== -->
+  <section class="sheet normal-page" id="page-7">
+    <div class="run-head">
+      <span>第一原理思考を使ってあらゆる問題を解く方法</span>
+      <span class="page-no">7</span>
+    </div>
+
+    <div class="cols">
+      <div class="col-left">
+        <figure class="fig" data-concept="rebuild" data-detail="fig13" data-kind="analogy">
+          <svg viewBox="0 0 300 72" xmlns="http://www.w3.org/2000/svg">
+            <text x="72" y="23" text-anchor="end" font-size="9" fill="#111827">ジムの計画</text>
+            <rect x="80" y="10" width="204" height="18" fill="#FFFFFF" stroke="#111827" stroke-width="1.2"/>
+            <line x1="131" y1="10" x2="131" y2="28" stroke="#111827" stroke-width="1"/>
+            <line x1="182" y1="10" x2="182" y2="28" stroke="#111827" stroke-width="1"/>
+            <line x1="233" y1="10" x2="233" y2="28" stroke="#111827" stroke-width="1"/>
+            <text x="182" y="39" text-anchor="middle" font-size="8.5" fill="#4B5563">週 約6時間（移動含む）</text>
+
+            <text x="72" y="59" text-anchor="end" font-size="9" fill="#2B4C7E" font-weight="700">組み立て直し</text>
+            <rect x="80" y="46" width="34" height="18" fill="#DBE4F0" stroke="#2B4C7E" stroke-width="1.2"/>
+            <line x1="91" y1="46" x2="91" y2="64" stroke="#2B4C7E" stroke-width="1"/>
+            <line x1="103" y1="46" x2="103" y2="64" stroke="#2B4C7E" stroke-width="1"/>
+            <text x="122" y="59" font-size="9" fill="#2B4C7E" font-weight="700">週 1時間（自宅20分×3）</text>
+          </svg>
+          <figcaption class="fig-caption">図13：事実（抵抗＋心拍）だけを残すと必要時間は1/6に縮む</figcaption>
+        </figure>
+
+        <p class="prose" data-concept="facts" data-kind="fact">
+          その下にある事実はもっと単純だ。筋肉は徐々に強くなる抵抗に対して働くと強くなり、心臓はしばらくの間強く働かせると健康になる。どちらの事実もジムには触れていない。自宅で週3回・20分、自分の体重で少しずつ負荷を上げれば、すでにある時間に収まる。<span class="kind-tag" data-kind="fact">事実</span>
+        </p>
+
+        <article class="sec" data-concept="test">
+          <div class="sec-num">第 14 節</div>
+          <h2 class="sec-title">実例：彼女に必要ではなかった講座</h2>
+          <div class="orig-example">
+            <p class="prose" data-kind="analogy">
+              サラはカスタマーサービスで働き、マーケティングへ移りたいと考えている。資格に4万ドルと2年かかると信じて貯金してきた。
+            </p>
+          </div>
+          <div class="alt-example">
+            <span class="work-badge">現場応用：キャリア移行</span>
+            <p class="prose" data-kind="analogy">
+              次の役割へ移るとき、「新しい資格を全部取ってから応募する」と思い込みがちだが、採用側が見るのは資格そのものではなく「課題を実際に動かした証拠」であることが多い。
+            </p>
+          </div>
+
+          <figure class="fig" data-concept="test" data-detail="fig14" data-kind="analogy">
+            <svg viewBox="0 0 300 96" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="28" cy="48" r="4.5" fill="#FFFFFF" stroke="#111827" stroke-width="1.3"/>
+              <circle cx="272" cy="48" r="4.5" fill="#FFFFFF" stroke="#111827" stroke-width="1.3"/>
+              <text x="16" y="51" text-anchor="end" font-size="8.5">現在</text>
+              <text x="281" y="51" font-size="8.5">仕事</text>
+              <path d="M 32 45 C 60 8, 240 8, 268 45" fill="none" stroke="#111827" stroke-width="1.2" stroke-dasharray="4 3"/>
+              <rect x="116" y="10" width="68" height="19" rx="3" fill="#FFFFFF" stroke="#111827" stroke-width="1"/>
+              <text x="150" y="23" text-anchor="middle" font-size="9">資格（4万$ / 2年）</text>
+              <path d="M 32 51 C 60 88, 240 88, 268 51" fill="none" stroke="#2B4C7E" stroke-width="1.5"/>
+              <rect x="96" y="64" width="108" height="20" rx="3" fill="#DBE4F0" stroke="#2B4C7E" stroke-width="1.2"/>
+              <text x="150" y="78" text-anchor="middle" font-size="9" font-weight="700" fill="#111827">1つのプロジェクト</text>
+            </svg>
+            <figcaption class="fig-caption">図14：資格という代理指標ではなく、実績という直接証明へ</figcaption>
+          </figure>
+        </article>
+      </div>
+
+      <div class="col-right">
+        <p class="prose" data-concept="test" data-kind="analogy">
+          確かめるために彼女は求人30件を読み、採用側の2人に話を聞いた。実際に見ているのは、顧客を連れてこられることの証明だった。地元の事業者のために小さなキャンペーンを無料で実施し、結果を測定して面接に持っていく。費用は2年と4万ドルではなく、数か月分の夜の時間になった。
+        </p>
+
+        <article class="sec" data-concept="clarity">
+          <div class="sec-num">第 15 節</div>
+          <h2 class="sec-title">居心地が悪く感じる理由</h2>
+          <p class="prose" data-kind="claim">
+            誰もが受け入れていることについて基本的な質問をすると、最初は理解が遅いように見える。会議で「なぜ私たちはこの方法でやるのですか？」と尋ねると、素朴に聞こえるかもしれない。
+          </p>
+
+          <figure class="fig" data-concept="clarity" data-detail="fig15" data-kind="claim">
+            <svg viewBox="0 0 300 84" xmlns="http://www.w3.org/2000/svg">
+              <path d="M 28 10 H 272 A 8 8 0 0 1 280 18 V 48 A 8 8 0 0 1 272 56 H 104 L 74 74 L 84 56 H 28 A 8 8 0 0 1 20 48 V 18 A 8 8 0 0 1 28 10 Z" fill="#FFFFFF" stroke="#111827" stroke-width="1.3"/>
+              <text x="150" y="29" text-anchor="middle" font-size="10" fill="#4B5563">なぜ私たちは</text>
+              <text x="150" y="45" text-anchor="middle" font-size="10" font-weight="700" fill="#111827">この方法でやるのですか？</text>
+              <text x="150" y="76" text-anchor="middle" font-size="8.5" fill="#2B4C7E">多くの場合、誰も知らない</text>
+            </svg>
+            <figcaption class="fig-caption">図15：居心地の悪さは、未検証の前提に近づいたサイン</figcaption>
+          </figure>
+
+          <p class="prose" data-kind="claim">
+            ここでほとんどの人が止まってしまう。質問が間違っていたからではなく、どう見えるかのせいで止まるのだ。周りの人も答えを知らないことは多い。ハムの家族と同じである。
+          </p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== PAGE 8 ==================== -->
+  <section class="sheet normal-page" id="page-8">
+    <div class="run-head">
+      <span>第一原理思考を使ってあらゆる問題を解く方法</span>
+      <span class="page-no">8</span>
+    </div>
+
+    <div class="cols">
+      <div class="col-left">
+        <div class="rule-box" data-concept="clarity" data-detail="rule15" data-kind="claim">
+          <div class="rule-label">ルール</div>
+          <p class="rule-text">基本的な質問をするときは、居心地の悪さを覚悟すること。それでも尋ねること。そして、答えを持っている人がどれほど少ないかに注目すること。</p>
+        </div>
+
+        <article class="sec" data-concept="facts">
+          <div class="sec-num">第 16 節</div>
+          <h2 class="sec-title">どんな問題も1ページで分解する方法</h2>
+          <p class="prose" data-kind="claim">
+            問題は、頭の中で考えるより紙の上で分解するほうが簡単だ。紙の上では、すべての信念を一度に見ることができる。このまま入力して使っても、印刷してペンで書いてもよい。
+          </p>
+
+          <div class="ws-paper" id="worksheet">
+            <div class="ws-field-label">1. 問題を一文で書く</div>
+            <input type="text" class="ws-input" id="ws-problem" placeholder="例：週次レポート作成に毎週3時間かかっている">
+
+            <div class="ws-field-label">2–4. 信じていることを1行ずつ（消す／事実なら丸）</div>
+            <div id="ws-rows"></div>
+
+            <div style="margin-top:6px;">
+              <div class="ws-field-label">5. 丸をつけた事実だけで解く方法を3つ</div>
+              <input type="text" class="ws-input" id="ws-sol-1" placeholder="案1：">
+              <input type="text" class="ws-input" id="ws-sol-2" placeholder="案2：">
+              <input type="text" class="ws-input" id="ws-sol-3" placeholder="案3：" style="margin-bottom:2px;">
+            </div>
+          </div>
+
+          <ol class="ws-steps">
+            <li><span class="n">1</span><span>ページの一番上に、問題を一文で書く。</span></li>
+            <li><span class="n">2</span><span>その下に、その問題について信じていることをすべて、1行に1つずつ書く。</span></li>
+            <li><span class="n">3</span><span>自分で確かめていない信念には、すべて線を引いて消す。</span></li>
+            <li><span class="n">4</span><span>残ったものに丸をつける。それがあなたの事実である。</span></li>
+            <li><span class="n">5</span><span>丸をつけた事実だけを使って、問題を解く方法を3つ書き出す。</span></li>
+          </ol>
+        </article>
+      </div>
+
+      <div class="col-right">
+        <article class="sec" data-concept="assumptions">
+          <div class="sec-num">第 17 節</div>
+          <h2 class="sec-title">思い込みを打ち破る5つの質問</h2>
+          <p class="prose" data-kind="claim">
+            何かが事実なのか思い込みなのか分からないとき、この5つの質問でたいてい分かる。
+          </p>
+
+          <figure class="fig" data-concept="assumptions" data-detail="fig17" data-kind="claim">
+            <img class="dot-art" style="width: 112px;" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASYAAAEmCAYAAADPxD3aAAAFHUlEQVR4nO3csU0cQQCGUc4iI4KMDigAQUgltOEiaMOVOARRAB2QQUSGtM4tAt8Y5r5d3stXu6DTp0nm3y3LcsTnOTu/8A9dsZfnp92hv4Gjox+H/gCAvwkTkCNMQI4wATnCBOQIE5AjTECOMAE5wgTkCBOQI0xAjjABOcIE5Bwf+gO+2uzb/g+P9zNfxyeb/XuxZvAxJyYgR5iAHGECcoQJyBEmIEeYgBxhAnKECcgRJiBHmIAcYQJyhAnIESYgZ7csUy9TDxu99T37tv/pyeYHGzbt9e196vuuLq+Hntv6KoETE5AjTECOMAE5wgTkCBOQI0xAjjABOcIE5AgTkCNMQI4wATnCBOQIE5AzfV1g9kqA2/6Uja4ZbH2VwIkJyBEmIEeYgBxhAnKECcgRJiBHmIAcYQJyhAnIESYgR5iAHGECcoQJyBm+em8lYN1ubu8O/Qn/5Pevn4f+hC/ld/0xJyYgR5iAHGECcoQJyBEmIEeYgBxhAnKECcgRJiBHmIAcYQJyhAnIESYgx9XmlRtdCVjLrf2t/318zIkJyBEmIEeYgBxhAnKECcgRJiBHmIAcYQJyhAnIESYgR5iAHGECcoQJyLEusHJu0bNFTkxAjjABOcIE5AgTkCNMQI4wATnCBOQIE5AjTECOMAE5wgTkCBOQI0xAjnUBpri5vRt6znrC9+TEBOQIE5AjTECOMAE5wgTkCBOQI0xAjjABOcIE5AgTkCNMQI4wATnCBORYF2AvVgKYwYkJyBEmIEeYgBxhAnKECcgRJiBHmIAcYQJyhAnIESYgR5iAHGECcoQJyLEuwF6sBDCDExOQI0xAjjABOcIE5AgTkCNMQI4wATnCBOQIE5AjTECOMAE5wgTkCBOQY12Avdzc3g09Z5WAfTgxATnCBOQIE5AjTECOMAE5wgTkCBOQI0xAjjABOcIE5AgTkCNMQI4wATm7ZVmmvvDs/GLohQ+P90PvOz0xoEDX69v70HNXl9dDz708P+2GHpzMiQnIESYgR5iAHGECcoQJyBEmIEeYgBxhAnKECcgRJiBHmIAcYQJyhAnImb4uMGr2KsEoawbrNnrbf9TWVwJGOTEBOcIE5AgTkCNMQI4wATnCBOQIE5AjTECOMAE5wgTkCBOQI0xAjjABOatZFxg1ukowavaaAZ9r9Lb/qK2vBIxyYgJyhAnIESYgR5iAHGECcoQJyBEmIEeYgBxhAnKECcgRJiBHmIAcYQJyNr8uMNvsNQM+1+zb/qO/l62vEjgxATnCBOQIE5AjTECOMAE5wgTkCBOQI0xAjjABOcIE5AgTkCNMQI4wATnHh/6Ardn6re+tsw7R4MQE5AgTkCNMQI4wATnCBOQIE5AjTECOMAE5wgTkCBOQI0xAjjABOcIE5OyWxWVq+F9rWSVYy/qFExOQI0xAjjABOcIE5AgTkCNMQI4wATnCBOQIE5AjTECOMAE5wgTkCBOQY10ADsgqwcecmIAcYQJyhAnIESYgR5iAHGECcoQJyBEmIEeYgBxhAnKECcgRJiBHmIAc6wKwQltfJXBiAnKECcgRJiBHmIAcYQJyhAnIESYgR5iAHGECcoQJyBEmIEeYgBxhAnKOD/0BwP5Gb+2vZZXAiQnIESYgR5iAHGECcoQJyBEmIEeYgBxhAnKECcgRJiBHmIAcYQJyhAnI2S3LKi4bA9+IExOQI0xAjjABOcIE5AgTkCNMQI4wATnCBOQIE5AjTECOMAE5wgTkCBOQ8wcjI5OLTRctTgAAAABJRU5ErkJggg==" alt="信念を調べる虫眼鏡（200dpi相当ドットアート）">
+            <figcaption class="fig-caption">図16：最も依存している信念に5つの質問を当てる <span class="dot-badge">200dpi Dot</span></figcaption>
+          </figure>
+
+          <div class="q-item"><b>どうしてこれが真実だと分かるのか？</b> 答えが「みんながそう言っている」なら、それは思い込みである。</div>
+          <div class="q-item"><b>この信念はどこから来たのか？</b> 多くの信念は、ずっと昔の、1人の人物や1つの出来事から始まっている。</div>
+          <div class="q-item"><b>私がこれを信じると、誰が得をするのか？</b> 他の誰かにお金を稼がせる信念は、より注意深く見る価値がある。</div>
+          <div class="q-item"><b>何があれば、これが間違いだと証明されるのか？</b> それを何も思いつけないなら、あなたはまだ本当に確かめていない。</div>
+          <div class="q-item"><b>もしこれが真実でなかったら、私は何をするか？</b> その答えは、あなたが見落としてきた選択肢を示すことが多い。</div>
+
+          <div class="rule-box" data-concept="assumptions" data-detail="rule17" data-kind="claim">
+            <div class="rule-label">ルール</div>
+            <p class="rule-text">大きな意思決定をする前に、その決定が最も依存している信念に、5つすべての質問をぶつけること。</p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== CHEAT SHEET (1-page A4 rules summary) ==================== -->
+  <section class="sheet" id="cheat-sheet">
+    <div class="top-bar"></div>
+    <div class="title-block" style="padding-bottom:10px; margin-bottom:10px;">
+      <h1 class="main-title" style="font-size:24px;">
+        第一原理思考
+        <span class="accent-line">ルールだけ 1枚チートシート（全14則）</span>
+      </h1>
+    </div>
+    <p style="font-family:var(--sans); font-size:9px; color:var(--muted); margin:0 0 6px;">
+      本レポートの各節末にある「ルール」ボックスだけを集約したA4・1枚の持ち歩きシート。印刷時はこのまま1ページに出力されます。
+    </p>
+    <div class="cheat-grid" id="cheat-grid"></div>
+  </section>
+
+</main>
+
+<!-- Slide-in Detail Drawer -->
+<aside class="drawer" id="drawer" aria-hidden="true">
+  <button class="drawer-close" id="drawer-close" aria-label="閉じる">×</button>
+  <div class="drawer-kicker" id="drawer-kicker">DETAIL</div>
+  <h3 class="drawer-title" id="drawer-title">図解の詳細</h3>
+  <div class="drawer-body" id="drawer-body"></div>
+  <div class="drawer-tip" id="drawer-tip"></div>
+</aside>
+
+<script type="application/json" id="detail-data">
+{
+  "fig01": { "kicker": "図解 01 / 推論の構造", "title": "まねること vs. 推論すること", "body": "類推（まねる）は「問題→答え」を最短で結ぶため日常では優秀。ただし前提が変わると壊れやすい。第一原理は一度「事実」まで降りてから答えを組み直す弧を描く。", "tip": "使い分け：取り返しがつく判断はまねる。行き詰まりや重大判断だけ事実へ降りる。" },
+  "fig02": { "kicker": "200dpi ドットアート / 第02節", "title": "第一原理のピラミッド", "body": "上の白いブロックはすべて「信念」。最下層のブルーグレーだけが「それ以上分解できない事実（第一原理）」。土台が揺らぐと上の段は全部作り直せる。", "tip": "見分け方：誰かの意見や習慣を外しても残るものだけを最下層に残す。" },
+  "fig03": { "kicker": "ラインアート / 第03節", "title": "事実 vs. 思い込み", "body": "主観の内側からは、確かな事実も未検証の思い込みも同じ手触りに感じる。紙に書き出して2列に分けると、思い込みのほうが圧倒的に多いことに気づく。", "tip": "「自分で一次情報を確かめたものだけ事実」と線を引く。" },
+  "fig04": { "kicker": "ステップ図解 / 第04節", "title": "5回のなぜ（根本原因の掘削）", "body": "クリックごとに1段ずつ原因が深まる。「だらしない」のような性格論で止めず、自分で直接変えられる物理的・構造的な仕組み（鍵のボウル等）まで降りる。", "tip": "印刷モードでは全ステップが自動表示される。" },
+  "fig05": { "kicker": "チャート + 200dpiドットアート / 第05節", "title": "ロケット価格の分解", "body": "完成品価格の約2%だけが市場の原材料費。残りの約98%は「従来のつくり方・売られ方」という歴史的慣行から来ていた。", "tip": "コスト構造を丸ごと受け入れる前に、要素ごとに切り分けて値札を見直す。" },
+  "fig06": { "kicker": "ラインアート / 第06節", "title": "ドリルではなく穴を見る", "body": "「ドリルを買う」は手段の固定。「壁に穴を開ける」と目標だけを書くと、フックを貼る・借りるなど全く別の選択肢が開く。", "tip": "企画書の最初の1行には解決策（ツール名）を書かない。" },
+  "fig07": { "kicker": "ラインアート / 第07節", "title": "祖母の小さな焼き型", "body": "本来は「焼き型が小さかった」という物理制約への合理的対処だったのに、オーブンが大きくなってもルールだけが習慣として継承された。", "tip": "ルールを見かけたら「最初に決めたのは誰で、今も理由が生きているか」を確認。" },
+  "fig08": { "kicker": "比較チャート / 第08節", "title": "現在 vs. 最小の形", "body": "週次報告書の機能的最小形は「3つの数字（20分）」。残りの約3時間は慣例・体裁に消えている。", "tip": "差分がそのまま「見直せる伸びしろ」の可視化になる。" },
+  "fig09": { "kicker": "200dpi ドットアート / 第09節", "title": "ゼロから組み直す", "body": "分解は前半戦。後半戦は、既存の型を見ずに事実のブロックだけで新しい構造（SpaceXの再使用型ロケット等）を組むこと。", "tip": "比較は設計し終わった後に行うと、他社の型に引っ張られない。" },
+  "fig10": { "kicker": "ラインアート / 第10節", "title": "難しい言葉 vs. 平易な言葉", "body": "専門用語は理解の穴を隠すカーテンになりやすい。初学者に説明して詰まる場所こそ、分解がまだ足りない合図。", "tip": "声に出して1分で説明できない部分は、まだブラックボックス。" },
+  "fig11": { "kicker": "分岐フロー / 第11節", "title": "信じる前に小さくテストする", "body": "第一原理の推論でも、前提が1つ思い込みなら全体が崩れる。撤退コストが低い実験で最も脆い信念だけを先に叩く。", "tip": "「うまくいったら実行」「失敗したら止める」の分岐条件を先に決める。" },
+  "fig12": { "kicker": "ラインアート / 第12節", "title": "まねる重み vs. 掘り下げる重み", "body": "第一原理思考は脳のエネルギー消費が大きい。可逆な日常判断ではあえて類推を使い、重要な意思決定にリソースを温存する。", "tip": "3つの発動条件：行き詰まり／不可逆で重大／全員が理由を言えない慣行。" },
+  "fig13": { "kicker": "比較チャート / 第13節", "title": "ジム計画 vs. 組み立て直し", "body": "移動・着替えを含めた週6時間の枠を壊し、「負荷＋心拍」という事実だけ残すと自宅20分×3（週1時間）に圧縮できる。", "tip": "続かないときは意志の弱さではなく、計画に混ざった思い込みを疑う。" },
+  "fig14": { "kicker": "経路図解 / 第14節", "title": "資格（代理指標）vs. プロジェクト（直接証明）", "body": "採用側が本当に求めているのは資格証ではなく成果の証明。小さな実証プロジェクトに置き換えることで費用と時間を大幅に削減。", "tip": "「証明するための手段」を「証明そのもの」と取り違えない。" },
+  "fig15": { "kicker": "ラインアート / 第15節", "title": "居心地の悪さの正体", "body": "基本的な問いを投げるときの気まずさは、自分の理解不足ではなく「周囲も誰も確かめていなかった」ことの裏返し。", "tip": "静まり返った瞬間にこそ、一番大きな改善の芽が隠れている。" },
+  "fig17": { "kicker": "200dpi ドットアート / 第17節", "title": "思い込みを打ち破る5つの質問", "body": "真偽の根拠・起源・誰の利益か・反証条件・もし偽だったら？の5問を当てると、たいていの隠れた前提が剥がれる。", "tip": "大きな決断の前に、最も依存している信念1つだけに集中して5問使う。" },
+  "rule01": { "kicker": "第01節 ルール", "title": "まねに気づいたら立ち止まる", "body": "類推は悪ではない。危ないのは「無自覚なコピー」。他人の理由が今の自分にも成り立つかだけ1秒確認する。", "tip": "チェック：その前提、自分の現場でも同じ？" },
+  "rule02": { "kicker": "第02節 ルール", "title": "最下層以外は仮説として扱う", "body": "どれほど長く続いてきたやり方でも、最下層の事実でなければ作り直せる。", "tip": "「変えられないもの」と「変えたことがないもの」を分ける。" },
+  "rule03": { "kicker": "第03節 ルール", "title": "事実と思い込みを仕分ける", "body": "頭の中で仕分けず、必ず書き出して横にラベルをつける。", "tip": "自分で直接確かめた一次情報だけを「事実」にカウントする。" },
+  "rule04": { "kicker": "第04節 ルール", "title": "直接変えられる場所で止める", "body": "「なぜ」は永遠に続けられるが、自分が手を動かして変えられる地点に着いたら実践へ移る。", "tip": "人の性格や運で止めない。" },
+  "rule05": { "kicker": "第05節 ルール", "title": "一番高い部分は予想外にある", "body": "分解してみると、材料費ではなく調整・待ち時間・流通など別の場所がボトルネックだと分かることが多い。", "tip": "まずは構成要素を5個前後に切り分ける。" },
+  "rule06": { "kicker": "第06節 ルール", "title": "手段に触れずに目標を書く", "body": "目標文にツール名や方法論が混ざると、思考が最初から1本道に狭まる。", "tip": "「〜を使って」を消した状態で一文にしてみる。" },
+  "rule07": { "kicker": "第07節 ルール", "title": "ルールの誕生理由を尋ねる", "body": "「そういうものだ」は思考停止の合言葉。背景条件が消滅した規則は安全に卒業できる。", "tip": "最初に決めた理由を1行で言えるか試す。" },
+  "rule08": { "kicker": "第08節 ルール", "title": "最小の形をベンチマークにする", "body": "ゼロから作るとしたら何分・いくら・何ステップで済むかをまず定義し、現在値と引き算する。", "tip": "引き算で出た差分こそが改善候補。" },
+  "rule09": { "kicker": "第09節 ルール", "title": "比較は設計の後に行う", "body": "先に競合や前例を見ると、そこから抜け出せなくなる。事実からの素案が先、比較は後。", "tip": "白紙の10分を確保してから参考資料を開く。" },
+  "rule10": { "kicker": "第10節 ルール", "title": "詰まった場所が理解の境界", "body": "専門用語やカタカナに逃げたくなったら、まだ分解が途中だという優しいサイン。", "tip": "中学生にも通じる言葉で言い換えてみる。" },
+  "rule11": { "kicker": "第11節 ルール", "title": "一番危うい信念だけ安く試す", "body": "全部を完璧に検証する必要はない。崩れたら計画が成立しない1点だけ先に小さく試す。", "tip": "失っても痛くない範囲の実験を設計する。" },
+  "rule12": { "kicker": "第12節 ルール", "title": "普段はまねる。ここぞで掘る", "body": "エネルギー配分のルール。すべての選択を第一原理で解こうとすると疲弊する。", "tip": "「本当に大事な3つ」だけに第一原理を温存する。" },
+  "rule15": { "kicker": "第15節 ルール", "title": "気まずくても基本を尋ねる", "body": "質問する一瞬の気まずさと、間違ったまま何年も続けるコストを天秤にかける。", "tip": "角を立てず「前提を揃えるために」と一言添えて問う。" },
+  "rule17": { "kicker": "第17節 ルール", "title": "決断前に5問をぶつける", "body": "大きな判断の前に、中核の信念を1つだけ選んで5問でストレステストする。", "tip": "反証条件を1つも言えない信念は要注意。" }
+}
+</script>
+
+<script>
+(function() {
+  const body = document.body;
+  const safeStore = {
+    get(k, fallback) {
+      try { return localStorage.getItem(k) || fallback; } catch (e) { return fallback; }
+    },
+    set(k, v) {
+      try { localStorage.setItem(k, v); } catch (e) {}
+    }
+  };
+
+  // Detail Drawer
+  const detailData = JSON.parse(document.getElementById("detail-data").textContent);
+  const drawer = document.getElementById("drawer");
+  const dKicker = document.getElementById("drawer-kicker");
+  const dTitle = document.getElementById("drawer-title");
+  const dBody = document.getElementById("drawer-body");
+  const dTip = document.getElementById("drawer-tip");
+  document.getElementById("drawer-close").addEventListener("click", () => {
+    drawer.classList.remove("open");
+    drawer.setAttribute("aria-hidden", "true");
+  });
+
+  function openDetail(id) {
+    const info = detailData[id];
+    if (!info) return;
+    dKicker.textContent = info.kicker;
+    dTitle.textContent = info.title;
+    dBody.textContent = info.body;
+    dTip.textContent = info.tip;
+    drawer.classList.add("open");
+    drawer.setAttribute("aria-hidden", "false");
+  }
+
+  document.querySelectorAll("[data-detail]").forEach(el => {
+    el.addEventListener("click", (e) => {
+      if (el.hasAttribute("data-step-group")) return; // handled separately
+      e.stopPropagation();
+      openDetail(el.getAttribute("data-detail"));
+    });
+  });
+
+  // Concept Cross-Highlight (hover + click lock)
+  let lockedConcept = null;
+  const conceptBtns = document.querySelectorAll("[data-concept-btn]");
+
+  function applyConcept(concept) {
+    document.querySelectorAll(".is-hot").forEach(el => el.classList.remove("is-hot"));
+    conceptBtns.forEach(b => b.classList.toggle("active", b.getAttribute("data-concept-btn") === concept));
+    if (!concept) {
+      body.classList.remove("has-focus");
+      return;
+    }
+    body.classList.add("has-focus");
+    document.querySelectorAll(`[data-concept="${concept}"]`).forEach(el => el.classList.add("is-hot"));
+  }
+
+  conceptBtns.forEach(btn => {
+    const c = btn.getAttribute("data-concept-btn");
+    btn.addEventListener("mouseenter", () => { if (!lockedConcept) applyConcept(c); });
+    btn.addEventListener("mouseleave", () => { if (!lockedConcept) applyConcept(null); });
+    btn.addEventListener("click", () => {
+      lockedConcept = (lockedConcept === c) ? null : c;
+      applyConcept(lockedConcept);
+    });
+  });
+
+  document.querySelectorAll(".kw").forEach(kw => {
+    const c = kw.getAttribute("data-concept");
+    kw.addEventListener("mouseenter", () => { if (!lockedConcept) applyConcept(c); });
+    kw.addEventListener("mouseleave", () => { if (!lockedConcept) applyConcept(null); });
+    kw.addEventListener("click", (e) => {
+      e.stopPropagation();
+      lockedConcept = (lockedConcept === c) ? null : c;
+      applyConcept(lockedConcept);
+    });
+  });
+
+  // Step-by-step SVG playback
+  document.querySelectorAll("[data-step-group]").forEach(fig => {
+    const nodes = Array.from(fig.querySelectorAll(".step-node"));
+    let step = nodes.length;
+    function renderSteps() {
+      nodes.forEach((n, idx) => {
+        n.style.opacity = (idx < step) ? "1" : "0.14";
+      });
+    }
+    renderSteps();
+    fig.addEventListener("click", (e) => {
+      e.stopPropagation();
+      step = (step >= nodes.length) ? 1 : step + 1;
+      renderSteps();
+      if (step === nodes.length) openDetail(fig.getAttribute("data-detail"));
+    });
+  });
+
+  // 3-level dimmer
+  document.querySelectorAll("[data-dim]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-dim]").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      body.classList.remove("dim-scan", "dim-std");
+      const mode = btn.getAttribute("data-dim");
+      if (mode === "scan") body.classList.add("dim-scan");
+      if (mode === "std") body.classList.add("dim-std");
+      safeStore.set("zine-dim", mode);
+    });
+  });
+
+  // Source-kind filter
+  document.querySelectorAll("[data-filter]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-filter]").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      body.classList.remove("filter-fact", "filter-claim", "filter-analogy");
+      const f = btn.getAttribute("data-filter");
+      if (f !== "all") body.classList.add("filter-" + f);
+    });
+  });
+
+  // Perspective toggle (Book original vs Work context)
+  const persBtn = document.getElementById("toggle-perspective");
+  persBtn.addEventListener("click", () => {
+    const isWork = body.classList.toggle("view-work");
+    persBtn.classList.toggle("active", isWork);
+    persBtn.textContent = isWork ? "例を切替：現場応用（品質・組織）" : "例を切替：本の原典";
+  });
+
+  // Cheat sheet mode (Rules Only 1-page A4)
+  const cheatGrid = document.getElementById("cheat-grid");
+  document.querySelectorAll(".sheet.normal-page .rule-box").forEach((box, idx) => {
+    const sec = box.closest(".sec");
+    const numEl = sec ? sec.querySelector(".sec-num") : null;
+    const titleEl = sec ? sec.querySelector(".sec-title") : null;
+    const label = numEl ? `${numEl.textContent.trim()}｜${titleEl ? titleEl.textContent.trim() : ""}` : `ルール ${String(idx + 1).padStart(2, "0")}`;
+    const card = document.createElement("div");
+    card.className = "cheat-card";
+    const head = document.createElement("div");
+    head.className = "cc-head";
+    head.textContent = label;
+    const p = document.createElement("p");
+    p.textContent = box.querySelector(".rule-text").textContent.trim();
+    card.appendChild(head);
+    card.appendChild(p);
+    cheatGrid.appendChild(card);
+  });
+
+  const cheatBtn = document.getElementById("toggle-cheatsheet");
+  cheatBtn.addEventListener("click", () => {
+    const on = body.classList.toggle("mode-cheatsheet");
+    cheatBtn.classList.toggle("active", on);
+    cheatBtn.textContent = on ? "全8ページに戻る" : "ルールだけ1枚";
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+
+  
+  // Screen Theme Switcher (persisted safely)
+  const themeSelect = document.getElementById("theme-select");
+  function applyTheme(t) {
+    const valid = ["light", "kyoto", "dark", "monokai", "tsumugi"];
+    const next = valid.includes(t) ? t : "light";
+    body.setAttribute("data-theme", next);
+    themeSelect.value = next;
+    safeStore.set("zine-theme", next);
+  }
+  themeSelect.addEventListener("change", () => applyTheme(themeSelect.value));
+  applyTheme(safeStore.get("zine-theme", "light"));
+
+  // Free-range Text Size Slider + Step Buttons (70% - 180%, persisted safely)
+  const sizeSlider = document.getElementById("size-slider");
+  const sizeReadout = document.getElementById("size-readout");
+  const sizeDec = document.getElementById("size-dec");
+  const sizeInc = document.getElementById("size-inc");
+  const SIZE_MIN = 0.7, SIZE_MAX = 1.8;
+
+  function applyTextSize(raw) {
+    let val = parseFloat(raw);
+    if (!Number.isFinite(val)) val = 1;
+    val = Math.min(SIZE_MAX, Math.max(SIZE_MIN, Math.round(val * 100) / 100));
+    document.documentElement.style.setProperty("--text-scale", String(val));
+    sizeSlider.value = String(val);
+    sizeReadout.textContent = `${Math.round(val * 100)}%`;
+    safeStore.set("zine-size", String(val));
+  }
+  sizeSlider.addEventListener("input", () => applyTextSize(sizeSlider.value));
+  sizeDec.addEventListener("click", () => applyTextSize(parseFloat(sizeSlider.value) - 0.05));
+  sizeInc.addEventListener("click", () => applyTextSize(parseFloat(sizeSlider.value) + 0.05));
+  sizeReadout.addEventListener("click", () => applyTextSize(1));
+  applyTextSize(safeStore.get("zine-size", "1"));
+
+  
+  // Layout Toggle (Desktop default: 2col, toggleable to 1col; Mobile auto-1col)
+  const layoutBtns = document.querySelectorAll("[data-layout]");
+  const mobileMQ = window.matchMedia("(max-width: 840px)");
+
+  function applyLayout(mode, save = true) {
+    const next = (mode === "1col") ? "1col" : "2col";
+    body.classList.toggle("layout-1col", next === "1col");
+    layoutBtns.forEach(b => b.classList.toggle("active", b.getAttribute("data-layout") === next));
+    if (save) safeStore.set("zine-layout", next);
+  }
+
+  layoutBtns.forEach(btn => {
+    btn.addEventListener("click", () => applyLayout(btn.getAttribute("data-layout"), true));
+  });
+
+  if (mobileMQ.matches) {
+    applyLayout("1col", false);
+  } else {
+    applyLayout(safeStore.get("zine-layout", "2col"), false);
+  }
+  if (typeof mobileMQ.addEventListener === "function") {
+    mobileMQ.addEventListener("change", (e) => {
+      if (e.matches) {
+        applyLayout("1col", false);
+      } else {
+        applyLayout(safeStore.get("zine-layout", "2col"), false);
+      }
+    });
+  }
+
+  // Print button
+  document.getElementById("btn-print").addEventListener("click", () => window.print());
+
+  // Interactive Worksheet (Page 8)
+  const wsRows = document.getElementById("ws-rows");
+  const defaultRows = [
+    "上司は10ページ全部を読んでいるはずだ",
+    "毎週金曜午後に提出する必要がある",
+    "実際に意思決定に使うのは3つの数字だけ"
+  ];
+  defaultRows.forEach((placeholder, i) => {
+    const row = document.createElement("div");
+    row.className = "ws-row";
+    const inp = document.createElement("input");
+    inp.type = "text";
+    inp.placeholder = `信念 ${i + 1}：${placeholder}`;
+    const btnStrike = document.createElement("button");
+    btnStrike.type = "button";
+    btnStrike.className = "ws-mini-btn";
+    btnStrike.textContent = "消す";
+    const btnCircle = document.createElement("button");
+    btnCircle.type = "button";
+    btnCircle.className = "ws-mini-btn";
+    btnCircle.textContent = "事実○";
+
+    btnStrike.addEventListener("click", () => {
+      row.classList.toggle("is-struck");
+      row.classList.remove("is-circled");
+      btnStrike.classList.toggle("active");
+      btnCircle.classList.remove("active");
+    });
+    btnCircle.addEventListener("click", () => {
+      row.classList.toggle("is-circled");
+      row.classList.remove("is-struck");
+      btnCircle.classList.toggle("active");
+      btnStrike.classList.remove("active");
+    });
+
+    row.appendChild(inp);
+    row.appendChild(btnStrike);
+    row.appendChild(btnCircle);
+    wsRows.appendChild(row);
+  });
+})();
+</script>
+</body>
+</html>
