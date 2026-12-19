@@ -28,11 +28,45 @@ h1{font-size:clamp(2.8rem,8vw,6rem);letter-spacing:-.065em;line-height:.98;margi
 .status{font:11px ui-monospace,monospace;letter-spacing:.12em;color:var(--accent);margin-top:45px}
 footer{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;border-top:1px solid #57727a75;padding-top:17px;font:11px ui-monospace,monospace;letter-spacing:.08em;color:#a7b9bc}
 .motion{border:1px solid #526168;background:#061016b8;color:#dce6e9;border-radius:4px;padding:4px 8px;margin-top:-5px;cursor:pointer}
+#ambient-widget{position:fixed;right:24px;bottom:24px;z-index:4;font:13px/1.45 Inter,system-ui,-apple-system,"Hiragino Sans","Yu Gothic",sans-serif;color:#e7edf0}
+#ambient-trigger{display:flex;align-items:center;gap:9px;border:1px solid #83e3d8a8;border-radius:3px;padding:9px 13px;background:rgba(3,14,19,.78);color:#83e3d8;font-size:12px;letter-spacing:.08em;cursor:pointer;backdrop-filter:blur(12px);transition:background .2s ease,border-color .2s ease}
+#ambient-trigger:hover,#ambient-trigger[aria-pressed="true"]{background:rgba(10,36,39,.92);border-color:#83e3d8}
+.ambient-trigger-dot{width:6px;height:6px;border-radius:50%;background:#68777b;box-shadow:0 0 0 3px #68777b22}
+#ambient-trigger[aria-pressed="true"] .ambient-trigger-dot{background:#83e3d8;box-shadow:0 0 9px #83e3d8}
+#ambient-panel{position:absolute;right:0;bottom:calc(100% + 10px);width:min(390px,calc(100vw - 32px));max-height:min(72vh,620px);overflow-y:auto;padding:17px;background:rgba(5,14,18,.88);border:1px solid #83e3d84d;border-radius:4px;box-shadow:0 16px 48px #0009;backdrop-filter:blur(18px);opacity:0;visibility:hidden;pointer-events:none;transform:translateY(8px);transition:opacity .2s ease,transform .2s ease,visibility .2s}
+#ambient-panel::after{content:"";position:absolute;top:100%;right:0;width:100%;height:12px}
+#ambient-widget.is-open #ambient-panel{opacity:1;visibility:visible;pointer-events:auto;transform:translateY(0)}
+.ambient-panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-bottom:13px;border-bottom:1px solid #83e3d82b}
+.ambient-panel-title{font-size:13px;font-weight:550;letter-spacing:.04em}
+.ambient-indicator{display:flex;align-items:center;gap:7px;color:#91a5a8;font:10px ui-monospace,SFMono-Regular,monospace;letter-spacing:.1em}
+.ambient-indicator-dot{width:6px;height:6px;border-radius:50%;background:#718083}
+.ambient-indicator.is-active{color:#83e3d8}
+.ambient-indicator.is-active .ambient-indicator-dot{background:#83e3d8;box-shadow:0 0 8px #83e3d8}
+.ambient-reset{border:1px solid #57727a70;background:transparent;color:#a7b9bc;border-radius:3px;padding:3px 8px;font-size:10px;cursor:pointer}
+.ambient-reset:hover{color:#e7edf0;border-color:#83e3d880}
+.ambient-section{margin-top:13px;padding:11px 12px;background:#071116a8;border:1px solid #83e3d817;border-radius:3px}
+.ambient-section-title{margin-bottom:10px;color:#83e3d8;font:10px ui-monospace,SFMono-Regular,monospace;letter-spacing:.09em}
+.ambient-row{display:grid;grid-template-columns:104px minmax(50px,1fr) 56px;align-items:center;gap:9px;margin-top:8px}
+.ambient-label{color:#bdcacc;font-size:11px}
+.ambient-value{color:#c6d6d7;text-align:right;font:10px ui-monospace,SFMono-Regular,monospace}
+#ambient-panel input[type="range"]{width:100%;height:3px;accent-color:#83e3d8;cursor:pointer}
+.ambient-error{margin:12px 0 0;color:#ffbd8b;font-size:11px}
+.ambient-error:empty{display:none}
+#ambient-panel :focus-visible,#ambient-trigger:focus-visible{outline:2px solid #fff;outline-offset:3px}
 @media(max-width:650px){
   .shell{padding:25px 20px}
   main{padding:100px 0 80px}
   h1{font-size:clamp(2.6rem,14vw,4rem)}
   .shade{background:linear-gradient(90deg,rgba(3,7,10,.71) 0%,rgba(3,7,10,.53) 65%,rgba(3,7,10,.3) 100%),linear-gradient(0deg,rgba(3,7,10,.4),transparent 45%)}
+  #ambient-widget{right:14px;bottom:14px}
+  #ambient-panel{padding:14px}
+  .ambient-row{grid-template-columns:91px minmax(50px,1fr) 52px;gap:7px}
+}
+@media(max-height:520px){
+  #ambient-panel{max-height:calc(100vh - 82px)}
+}
+@media(prefers-reduced-motion:reduce){
+  #ambient-trigger,#ambient-panel{transition:none}
 }
 </style>
 </head>
@@ -53,6 +87,45 @@ footer{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;border
 </main>
 <footer><span>© 2026 IGETA Kazuyuki. · Views are my own.</span><button class="motion" id="motion" type="button" aria-pressed="false">Pause motion</button></footer>
 </div>
+<div id="ambient-widget">
+  <section id="ambient-panel" aria-label="Ambient sound settings" aria-hidden="true" inert>
+    <div class="ambient-panel-head">
+      <div>
+        <div class="ambient-panel-title">Vessel Hull Drone</div>
+        <div class="ambient-indicator" id="ambient-indicator" aria-live="polite">
+          <span class="ambient-indicator-dot"></span>
+          <span id="ambient-status">STANDBY</span>
+        </div>
+      </div>
+      <button class="ambient-reset" id="ambient-reset" type="button">Reset</button>
+    </div>
+    <section class="ambient-section">
+      <div class="ambient-section-title">Master Output</div>
+      <label class="ambient-row"><span class="ambient-label">Master Gain</span><input type="range" min="0" max="0.40" step="0.01" value="0.18" data-setting="masterVol"><output class="ambient-value" data-value="masterVol">18%</output></label>
+    </section>
+    <section class="ambient-section">
+      <div class="ambient-section-title">Core Engine</div>
+      <label class="ambient-row"><span class="ambient-label">Drone Volume</span><input type="range" min="0" max="1" step="0.02" value="0.50" data-setting="droneVol"><output class="ambient-value" data-value="droneVol">50%</output></label>
+      <label class="ambient-row"><span class="ambient-label">Base Pitch</span><input type="range" min="32" max="55" step="0.5" value="40" data-setting="droneFreq"><output class="ambient-value" data-value="droneFreq">40.0 Hz</output></label>
+      <label class="ambient-row"><span class="ambient-label">Harmonic LPF</span><input type="range" min="60" max="240" step="5" value="110" data-setting="droneLpf"><output class="ambient-value" data-value="droneLpf">110 Hz</output></label>
+    </section>
+    <section class="ambient-section">
+      <div class="ambient-section-title">Sub-Bass Brown Noise</div>
+      <label class="ambient-row"><span class="ambient-label">Noise Volume</span><input type="range" min="0" max="0.60" step="0.01" value="0.22" data-setting="noiseVol"><output class="ambient-value" data-value="noiseVol">22%</output></label>
+      <label class="ambient-row"><span class="ambient-label">Cutoff LPF</span><input type="range" min="60" max="300" step="5" value="130" data-setting="noiseLpf"><output class="ambient-value" data-value="noiseLpf">130 Hz</output></label>
+    </section>
+    <section class="ambient-section">
+      <div class="ambient-section-title">Mechanical Micro-Click</div>
+      <label class="ambient-row"><span class="ambient-label">Click Volume</span><input type="range" min="0" max="0.15" step="0.005" value="0.045" data-setting="clickVol"><output class="ambient-value" data-value="clickVol">4.5%</output></label>
+      <label class="ambient-row"><span class="ambient-label">Center Tone</span><input type="range" min="500" max="3000" step="50" value="1500" data-setting="clickTone"><output class="ambient-value" data-value="clickTone">1500 Hz</output></label>
+      <label class="ambient-row"><span class="ambient-label">Avg Interval</span><input type="range" min="2" max="12" step="0.5" value="6.5" data-setting="clickRate"><output class="ambient-value" data-value="clickRate">6.5 s</output></label>
+    </section>
+    <p class="ambient-error" id="ambient-error" role="status"></p>
+  </section>
+  <button id="ambient-trigger" type="button" aria-expanded="false" aria-controls="ambient-panel" aria-pressed="false">
+    <span class="ambient-trigger-dot" aria-hidden="true"></span><span id="ambient-trigger-label">Sound On</span>
+  </button>
+</div>
 <script>
 (()=>{
 const canvas=document.getElementById('scene');
@@ -64,6 +137,7 @@ let w=0,h=0,dpr=1,nodes=[],edges=[],adj=[],packets=[],raf=0,paused=false,last=0,
 const pointer={x:0,y:0,active:false};
 const rand=(a,b)=>a+Math.random()*(b-a);
 const packetLimit=34;
+let dropAudioContext=null;
 function route(packet,node,previous,avoid){
   const choices=adj[node].filter(item=>item.to!==previous&&item.to!==avoid);
   const candidates=choices.length?choices:adj[node].filter(item=>item.to!==previous);
@@ -76,6 +150,21 @@ function connect(a,b){
   const lo=Math.min(a,b),hi=Math.max(a,b);
   if(lo===hi||edges.some(e=>e.a===lo&&e.b===hi))return;
   edges.push({a:lo,b:hi,len:Math.hypot(nodes[lo].x-nodes[hi].x,nodes[lo].y-nodes[hi].y),phase:rand(0,7)});
+}
+function addClickNode(x,y){
+  const index=nodes.push({x,y,vx:0,vy:0,r:3.5,phase:rand(0,7),hub:false,orange:false,gold:true,degree:0,walker:true,wx:0,wy:0,linear:false,lx:0,ly:0,impact:1})-1;
+  const nearby=nodes.slice(0,index)
+    .map((node,i)=>({i,d:Math.hypot(node.x-x,node.y-y)}))
+    .sort((a,b)=>a.d-b.d);
+  const connected=nearby.filter(node=>node.d<180).slice(0,3);
+  if(!connected.length&&nearby.length)connected.push(nearby[0]);
+  for(const node of connected)connect(index,node.i);
+  rebuildAdj();
+  if(connected.length&&packets.length<packetLimit){
+    packets.push({from:index,to:connected[0].i,p:0,speed:rand(55,100),phase:rand(0,7)});
+  }
+  window.dispatchEvent(new Event('ambient-water-drop'));
+  if(paused)draw();
 }
 function rebuildAdj(){
   adj=nodes.map(()=>[]);
@@ -251,30 +340,36 @@ function draw(){
   for(const n of nodes){
     const pulse=(1+Math.sin(clock*1.4+n.phase))*.5;
     const arrival=n.impact;
-    const coreAlpha=n.orange?.83+.17*pulse:n.hub?.82:.35+.28*pulse;
-    ctx.fillStyle=n.orange?`rgba(255,188,95,${coreAlpha})`:`rgba(147,249,235,${coreAlpha})`;
+    const coreAlpha=n.gold ? .9+.1*pulse : n.orange ? .83+.17*pulse : n.hub ? .82 : .35+.28*pulse;
+    ctx.fillStyle=n.gold?`rgba(255,213,132,${coreAlpha})`:n.orange?`rgba(255,188,95,${coreAlpha})`:`rgba(147,249,235,${coreAlpha})`;
     ctx.beginPath();ctx.arc(n.x,n.y,n.r*(mobile?1.25:1),0,Math.PI*2);ctx.fill();
-    if(n.orange){
-      const glow=ctx.createRadialGradient(n.x,n.y,0,n.x,n.y,12);
-      glow.addColorStop(0,'rgba(255,191,103,.33)');glow.addColorStop(1,'rgba(255,155,60,0)');
-      ctx.fillStyle=glow;ctx.beginPath();ctx.arc(n.x,n.y,12,0,Math.PI*2);ctx.fill();
+    if(n.orange||n.gold){
+      const glowRadius=n.gold?18:12;
+      const glow=ctx.createRadialGradient(n.x,n.y,0,n.x,n.y,glowRadius);
+      glow.addColorStop(0,n.gold?'rgba(255,211,125,.42)':'rgba(255,191,103,.33)');
+      glow.addColorStop(1,'rgba(255,155,60,0)');
+      ctx.fillStyle=glow;ctx.beginPath();ctx.arc(n.x,n.y,glowRadius,0,Math.PI*2);ctx.fill();
     }
     if(arrival>0){
-      const glow=ctx.createRadialGradient(n.x,n.y,0,n.x,n.y,19);
-      glow.addColorStop(0,`rgba(255,255,255,${.78*arrival})`);
-      glow.addColorStop(.22,`rgba(218,255,249,${.36*arrival})`);
-      glow.addColorStop(1,'rgba(178,243,233,0)');
-      ctx.fillStyle=glow;ctx.beginPath();ctx.arc(n.x,n.y,19,0,Math.PI*2);ctx.fill();
-      ctx.fillStyle=`rgba(255,255,255,${.95*arrival})`;
+      const goldPulse=Boolean(n.gold),glowRadius=goldPulse?95:19;
+      const glow=ctx.createRadialGradient(n.x,n.y,0,n.x,n.y,glowRadius);
+      glow.addColorStop(0,`rgba(${goldPulse?'255,231,173':'255,255,255'},${(goldPulse?1:.78)*arrival})`);
+      glow.addColorStop(.22,`rgba(${goldPulse?'255,194,88':'218,255,249'},${(goldPulse ? .82 : .36)*arrival})`);
+      glow.addColorStop(1,goldPulse?'rgba(255,158,35,0)':'rgba(178,243,233,0)');
+      ctx.fillStyle=glow;ctx.beginPath();ctx.arc(n.x,n.y,glowRadius,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle=goldPulse?`rgba(255,225,164,${arrival})`:`rgba(255,255,255,${.95*arrival})`;
       ctx.beginPath();ctx.arc(n.x,n.y,n.r+1.2*arrival,0,Math.PI*2);ctx.fill();
-      const age=1-arrival,radius=5+29*age;
-      const ringAlpha=.38*arrival*arrival;
-      ctx.strokeStyle=`rgba(226,255,250,${ringAlpha})`;
-      ctx.lineWidth=1.2+1.2*arrival;
+      const age=1-arrival,radius=(5+29*age)*(goldPulse?5:1);
+      const ringAlpha=(goldPulse ? .9 : .38)*arrival*arrival;
+      ctx.save();
+      if(goldPulse){ctx.shadowColor=`rgba(255,185,63,${arrival})`;ctx.shadowBlur=45}
+      ctx.strokeStyle=goldPulse?`rgba(255,210,119,${ringAlpha})`:`rgba(226,255,250,${ringAlpha})`;
+      ctx.lineWidth=(1.2+1.2*arrival)*(goldPulse?5:1);
       ctx.beginPath();ctx.arc(n.x,n.y,radius,0,Math.PI*2);ctx.stroke();
-      ctx.strokeStyle=`rgba(177,249,235,${ringAlpha*.22})`;
-      ctx.lineWidth=5;
+      ctx.strokeStyle=goldPulse?`rgba(255,229,169,${ringAlpha*.5})`:`rgba(177,249,235,${ringAlpha*.22})`;
+      ctx.lineWidth=goldPulse?12:5;
       ctx.beginPath();ctx.arc(n.x,n.y,radius,0,Math.PI*2);ctx.stroke();
+      ctx.restore();
     }
   }
   for(const p of packets){
@@ -309,10 +404,274 @@ function tick(now){raf=0;if(paused)return;const dt=Math.min((now-last)/1000||0,.
 function setPaused(value){paused=value;button.textContent=value?'Resume motion':'Pause motion';button.setAttribute('aria-pressed',String(value));cancelAnimationFrame(raf);raf=0;last=0;if(value)draw();else raf=requestAnimationFrame(tick)}
 addEventListener('pointermove',e=>{pointer.x=e.clientX;pointer.y=e.clientY;pointer.active=e.pointerType==='mouse'||e.pointerType==='pen'});
 addEventListener('pointerout',e=>{if(!e.relatedTarget)pointer.active=false});
+addEventListener('click',e=>{
+  if(e.clientX<w*.5)return;
+  if(e.target instanceof Element&&e.target.closest('button,a,input,select,textarea,#ambient-widget'))return;
+  addClickNode(e.clientX,e.clientY);
+});
 button.addEventListener('click',()=>setPaused(!paused));
 preference.addEventListener('change',e=>setPaused(e.matches));
 addEventListener('resize',resize);
 resize();setPaused(false);
+})();
+</script>
+<script>
+(()=>{
+  const defaults={masterVol:.18,droneVol:.5,droneFreq:40,droneLpf:110,noiseVol:.22,noiseLpf:130,clickVol:.045,clickTone:1500,clickRate:6.5,dropOn:true,dropVol:.13};
+  const dropFrequencies=[523.25,587.33,659.25,783.99,880,1046.5,1174.66,1318.51];
+  const state={...defaults};
+  const widget=document.getElementById('ambient-widget');
+  const panel=document.getElementById('ambient-panel');
+  const trigger=document.getElementById('ambient-trigger');
+  const triggerLabel=document.getElementById('ambient-trigger-label');
+  const reset=document.getElementById('ambient-reset');
+  const indicator=document.getElementById('ambient-indicator');
+  const status=document.getElementById('ambient-status');
+  const error=document.getElementById('ambient-error');
+  const inputs=[...panel.querySelectorAll('[data-setting]')];
+  let audioContext=null,masterGain=null,droneGain=null,oscillators=[],droneFilter=null;
+  let noiseSource=null,noiseFilter=null,noiseGain=null,clickTimer=null,isPlaying=false;
+  let dropBusGain=null,dropReverb=null,dropWetGain=null;
+  let closeTimer=0,startPending=false;
+
+  function setPanel(open){
+    clearTimeout(closeTimer);
+    widget.classList.toggle('is-open',open);
+    trigger.setAttribute('aria-expanded',String(open));
+    panel.setAttribute('aria-hidden',String(!open));
+    panel.inert=!open;
+    if(!open&&panel.contains(document.activeElement))trigger.focus();
+  }
+  function format(key,value){
+    if(key==='droneFreq'||key==='clickRate')return `${Number(value).toFixed(1)} ${key==='droneFreq'?'Hz':'s'}`;
+    if(key==='droneLpf'||key==='noiseLpf'||key==='clickTone')return `${Math.round(value)} Hz`;
+    if(key==='clickVol')return `${(value*100).toFixed(1)}%`;
+    return `${Math.round(value*100)}%`;
+  }
+  function syncControls(){
+    for(const input of inputs){
+      const key=input.dataset.setting;
+      input.value=state[key];
+      panel.querySelector(`[data-value="${key}"]`).textContent=format(key,state[key]);
+    }
+  }
+  function applyParameters(){
+    if(!audioContext||!isPlaying)return;
+    const now=audioContext.currentTime,tc=.05;
+    masterGain?.gain.setTargetAtTime(state.masterVol,now,tc);
+    droneGain?.gain.setTargetAtTime(state.droneVol,now,tc);
+    oscillators[0]?.frequency.setTargetAtTime(state.droneFreq,now,tc);
+    oscillators[1]?.frequency.setTargetAtTime(state.droneFreq+.3,now,tc);
+    oscillators[2]?.frequency.setTargetAtTime(state.droneFreq-.3,now,tc);
+    droneFilter?.frequency.setTargetAtTime(state.droneLpf,now,tc);
+    noiseGain?.gain.setTargetAtTime(state.noiseVol,now,tc);
+    noiseFilter?.frequency.setTargetAtTime(state.noiseLpf,now,tc);
+  }
+  function makeBrownNoise(context){
+    const length=context.sampleRate*6,buffer=context.createBuffer(1,length,context.sampleRate);
+    const data=buffer.getChannelData(0);
+    let last=0;
+    for(let i=0;i<length;i++){last=(last+.02*(Math.random()*2-1))/1.02;data[i]=last*3.2}
+    return buffer;
+  }
+  function makeClick(context,duration){
+    const length=Math.floor(context.sampleRate*duration),buffer=context.createBuffer(1,length,context.sampleRate);
+    const data=buffer.getChannelData(0);
+    for(let i=0;i<length;i++)data[i]=(Math.random()*2-1)*Math.pow(1-i/length,3.5);
+    return buffer;
+  }
+  function makeReverbImpulse(context,duration=2.8,decay=3.4){
+    const length=Math.floor(context.sampleRate*duration);
+    const impulse=context.createBuffer(2,length,context.sampleRate);
+    for(let channel=0;channel<2;channel++){
+      const data=impulse.getChannelData(channel);
+      for(let i=0;i<length;i++)data[i]=(Math.random()*2-1)*Math.pow(1-i/length,decay);
+    }
+    return impulse;
+  }
+  function scheduleClick(){
+    if(!isPlaying||!audioContext||!masterGain)return;
+    const average=state.clickRate*1000;
+    clickTimer=setTimeout(()=>{
+      if(!isPlaying||!audioContext||!masterGain)return;
+      if(state.clickVol>0){
+        const now=audioContext.currentTime,source=audioContext.createBufferSource();
+        source.buffer=makeClick(audioContext,.018+Math.random()*.022);
+        const filter=audioContext.createBiquadFilter();
+        filter.type='bandpass';
+        filter.frequency.value=Math.max(200,state.clickTone+(Math.random()*2-1)*state.clickTone*.35);
+        filter.Q.value=2.4+Math.random()*2;
+        const gain=audioContext.createGain();
+        gain.gain.setValueAtTime(state.clickVol*(.75+Math.random()*.5),now);
+        source.connect(filter).connect(gain).connect(masterGain);
+        source.start(now);
+      }
+      scheduleClick();
+    },average*(.5+Math.random()));
+  }
+  function triggerWaterDrop(){
+    if(!isPlaying||!audioContext||!dropBusGain||!state.dropOn||state.dropVol<=0)return;
+    const now=audioContext.currentTime;
+    const baseFreq=dropFrequencies[Math.floor(Math.random()*dropFrequencies.length)]*(.94+Math.random()*.12);
+    const dropDur=.045+Math.random()*.025;
+    const oscillator=audioContext.createOscillator();
+    oscillator.type='sine';
+    oscillator.frequency.setValueAtTime(baseFreq*.62,now);
+    oscillator.frequency.exponentialRampToValueAtTime(baseFreq*1.48,now+dropDur);
+    const envelope=audioContext.createGain();
+    const peak=.35+Math.random()*.35;
+    envelope.gain.setValueAtTime(.0001,now);
+    envelope.gain.linearRampToValueAtTime(peak,now+.004);
+    envelope.gain.exponentialRampToValueAtTime(.0001,now+dropDur+.03);
+    const panner=audioContext.createStereoPanner();
+    panner.pan.setValueAtTime((Math.random()*2-1)*.75,now);
+    oscillator.connect(envelope).connect(panner);
+    panner.connect(dropBusGain);
+    const wetSend=audioContext.createGain();
+    wetSend.gain.setValueAtTime(.85,now);
+    panner.connect(wetSend).connect(dropReverb);
+    oscillator.addEventListener('ended',()=>{
+      oscillator.disconnect();
+      envelope.disconnect();
+      panner.disconnect();
+      setTimeout(()=>wetSend.disconnect(),3000);
+    },{once:true});
+    oscillator.start(now);
+    oscillator.stop(now+dropDur+.05);
+  }
+  function updateSoundState(playing){
+    isPlaying=playing;
+    triggerLabel.textContent=playing?'Sound Off':'Sound On';
+    trigger.setAttribute('aria-pressed',String(playing));
+    indicator.classList.toggle('is-active',playing);
+    status.textContent=playing?'ONLINE':'STANDBY';
+  }
+  async function startSound(){
+    error.textContent='';
+    const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+    if(!AudioContextClass)throw new Error('Web Audio is not available in this browser.');
+    if(!audioContext)audioContext=new AudioContextClass();
+    if(audioContext.state==='suspended')await audioContext.resume();
+    if(audioContext.state!=='running')throw new Error('The browser did not allow audio playback. Check audio permissions.');
+
+    const now=audioContext.currentTime;
+    const compressor=audioContext.createDynamicsCompressor();
+    compressor.threshold.setValueAtTime(-24,now);
+    compressor.knee.setValueAtTime(18,now);
+    compressor.ratio.setValueAtTime(4,now);
+    compressor.attack.setValueAtTime(.02,now);
+    compressor.release.setValueAtTime(.25,now);
+    masterGain=audioContext.createGain();
+    masterGain.gain.setValueAtTime(.0001,now);
+    masterGain.gain.linearRampToValueAtTime(state.masterVol,now+.8);
+    masterGain.connect(compressor).connect(audioContext.destination);
+    dropBusGain=audioContext.createGain();
+    dropBusGain.gain.setValueAtTime(state.dropVol,now);
+    dropBusGain.connect(masterGain);
+    dropReverb=audioContext.createConvolver();
+    dropReverb.buffer=makeReverbImpulse(audioContext);
+    dropWetGain=audioContext.createGain();
+    dropWetGain.gain.setValueAtTime(.48,now);
+    dropReverb.connect(dropWetGain).connect(masterGain);
+    droneGain=audioContext.createGain();
+    droneGain.gain.setValueAtTime(state.droneVol,now);
+    droneGain.connect(masterGain);
+    const frequencies=[state.droneFreq,state.droneFreq+.3,state.droneFreq-.3];
+    const types=['sine','triangle','sawtooth'];
+    const levels=[.84,.36,.28];
+    oscillators=frequencies.map((frequency,index)=>{
+      const oscillator=audioContext.createOscillator(),gain=audioContext.createGain();
+      oscillator.type=types[index];
+      oscillator.frequency.setValueAtTime(frequency,now);
+      gain.gain.setValueAtTime(levels[index],now);
+      if(index===2){
+        droneFilter=audioContext.createBiquadFilter();
+        droneFilter.type='lowpass';
+        droneFilter.frequency.setValueAtTime(state.droneLpf,now);
+        droneFilter.Q.setValueAtTime(.8,now);
+        oscillator.connect(droneFilter).connect(gain).connect(droneGain);
+      }else oscillator.connect(gain).connect(droneGain);
+      oscillator.start(now);
+      return oscillator;
+    });
+    noiseSource=audioContext.createBufferSource();
+    noiseSource.buffer=makeBrownNoise(audioContext);
+    noiseSource.loop=true;
+    noiseFilter=audioContext.createBiquadFilter();
+    noiseFilter.type='lowpass';
+    noiseFilter.frequency.setValueAtTime(state.noiseLpf,now);
+    noiseFilter.Q.setValueAtTime(.7,now);
+    noiseGain=audioContext.createGain();
+    noiseGain.gain.setValueAtTime(state.noiseVol,now);
+    noiseSource.connect(noiseFilter).connect(noiseGain).connect(masterGain);
+    noiseSource.start(now);
+    updateSoundState(true);
+    scheduleClick();
+  }
+  function stopSound(){
+    isPlaying=false;
+    clearTimeout(clickTimer);
+    clickTimer=null;
+    if(audioContext&&masterGain){
+      const now=audioContext.currentTime,gain=masterGain;
+      const nodes=[...oscillators,noiseSource].filter(Boolean);
+      const dropNodes=[dropBusGain,dropReverb,dropWetGain].filter(Boolean);
+      gain.gain.cancelScheduledValues(now);
+      gain.gain.setValueAtTime(gain.gain.value,now);
+      gain.gain.linearRampToValueAtTime(.0001,now+.35);
+      setTimeout(()=>{
+        for(const node of nodes){node.stop();node.disconnect()}
+        for(const node of dropNodes)node.disconnect();
+        gain.disconnect();
+      },400);
+    }
+    oscillators=[];
+    droneFilter=null;
+    noiseSource=noiseFilter=noiseGain=droneGain=masterGain=null;
+    dropBusGain=dropReverb=dropWetGain=null;
+    updateSoundState(false);
+  }
+  trigger.addEventListener('click',()=>{
+    setPanel(true);
+    if(isPlaying)stopSound();
+    else if(!startPending){
+      startPending=true;
+      status.textContent='STARTING';
+      startSound().catch(reason=>{
+        console.error('Ambient sound could not start:',reason);
+        error.textContent=reason instanceof Error?reason.message:'Ambient sound could not start.';
+        status.textContent='UNAVAILABLE';
+      }).finally(()=>{startPending=false});
+    }
+  });
+  reset.addEventListener('click',()=>{
+    Object.assign(state,defaults);
+    syncControls();
+    applyParameters();
+    if(isPlaying&&clickTimer){clearTimeout(clickTimer);scheduleClick()}
+  });
+  for(const input of inputs){
+    input.addEventListener('input',()=>{
+      const key=input.dataset.setting;
+      state[key]=parseFloat(input.value);
+      panel.querySelector(`[data-value="${key}"]`).textContent=format(key,state[key]);
+      applyParameters();
+      if(key==='clickRate'&&isPlaying){clearTimeout(clickTimer);scheduleClick()}
+    });
+  }
+  widget.addEventListener('pointerenter',event=>{if(event.pointerType!=='touch')setPanel(true)});
+  widget.addEventListener('pointerleave',event=>{
+    if(event.pointerType==='touch')return;
+    closeTimer=setTimeout(()=>setPanel(false),80);
+  });
+  document.addEventListener('pointerdown',event=>{
+    if(event.pointerType==='touch'&&!widget.contains(event.target))setPanel(false);
+  });
+  widget.addEventListener('keydown',event=>{
+    if(event.key==='Escape'&&widget.classList.contains('is-open'))setPanel(false);
+  });
+  window.addEventListener('ambient-water-drop',triggerWaterDrop);
+  syncControls();
 })();
 </script>
 </body>
