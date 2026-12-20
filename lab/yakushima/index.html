@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>屋久島・苔むす森 - 3Dプロシージャル自然シミュレーション</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Serif+JP:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #0b1913;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+        .font-serif-jp {
+            font-family: 'Noto Serif JP', serif;
+        }
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 4px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.22);
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #6ee7b7;
+            border: 2px solid #064e3b;
+            cursor: pointer;
+            box-shadow: 0 0 8px rgba(110, 231, 183, 0.55);
+        }
+        input[type="range"]::-moz-range-thumb {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #6ee7b7;
+            border: 2px solid #064e3b;
+            cursor: pointer;
+        }
+        /* HUD 自動フェードアウト */
+        .hud-fade {
+            transition: opacity 0.65s ease, transform 0.65s ease;
+        }
+        .hud-hidden {
+            opacity: 0;
+        }
+    </style>
+</head>
+<body class="text-white">
+    <!-- 3Dキャンバスコンテナ -->
+    <div id="canvas-container"></div>
+
+    <!-- 水中レンズオーバーレイ（潜水時のみふわっと表示） -->
+    <div id="underwater-overlay" class="fixed inset-0 z-[5] pointer-events-none opacity-0 transition-opacity duration-300"
+         style="background: radial-gradient(circle at 50% 45%, rgba(28, 108, 118, 0.28) 0%, rgba(12, 58, 70, 0.58) 100%);"></div>
+
+    <!-- ローディング画面 -->
+    <div id="loading-overlay" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#091610] transition-opacity duration-700">
+        <div class="w-12 h-12 border-4 border-emerald-400/30 border-t-emerald-300 rounded-full animate-spin mb-4"></div>
+        <p class="font-serif-jp text-lg tracking-widest text-emerald-100">屋久島の原生林を生成中...</p>
+        <p class="text-xs text-emerald-300/70 mt-1.5">Calculating terrain, Yakusugi, stream optics &amp; wildlife</p>
+    </div>
+
+    <!-- エラー通知ボックス（alert不使用） -->
+    <div id="error-box" class="hidden fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 bg-red-950/90 border border-red-400/50 text-red-100 px-6 py-4 rounded-2xl shadow-2xl max-w-md text-sm">
+        <p class="font-semibold mb-1">Initialization Error</p>
+        <p id="error-message" class="text-xs text-red-200/90 break-words"></p>
+    </div>
+
+    <!-- 左上タイトル（日本語維持） -->
+    <header id="site-header" class="fixed top-4 left-4 sm:top-6 sm:left-6 z-10 pointer-events-none hud-fade">
+        <div class="bg-black/40 backdrop-blur-md border border-white/15 rounded-2xl px-4 py-3 sm:px-5 sm:py-3.5 shadow-xl">
+            <p class="text-[10px] sm:text-xs tracking-[0.22em] text-emerald-300/90 uppercase font-medium">Procedural Nature Simulation</p>
+            <h1 class="font-serif-jp text-xl sm:text-2xl font-bold tracking-wider text-white mt-0.5">屋久島・苔むす森</h1>
+            <p class="text-[11px] sm:text-xs text-emerald-100/75 mt-1">ドラッグで視点回転 / スクロール・ピンチでズーム / 矢印キー移動 / A・Zで上下</p>
+        </div>
+    </header>
+
+    <!-- 右下コントロールパネル（全デバイス開閉可能・英語UI） -->
+    <aside id="control-panel" class="fixed bottom-4 right-4 left-4 sm:left-auto sm:bottom-6 sm:right-6 z-10 sm:w-80 hud-fade">
+        <div class="bg-black/50 backdrop-blur-md border border-white/15 rounded-2xl p-4 sm:p-5 shadow-2xl space-y-3.5 max-h-[80vh] overflow-y-auto">
+            <div id="panel-header" class="flex items-center justify-between border-b border-white/10 pb-2 cursor-pointer">
+                <span class="text-xs sm:text-sm font-semibold tracking-wider text-emerald-200 uppercase">Environment Controls</span>
+                <button id="toggle-panel-btn" type="button" class="text-xs text-emerald-200 hover:text-white px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 transition">
+                    Hide
+                </button>
+            </div>
+
+            <div id="controls-body" class="space-y-3.5">
+                <!-- Wind Strength -->
+                <div>
+                    <div class="flex items-center justify-between text-xs mb-1.5">
+                        <span class="text-emerald-100/85">Forest Wind</span>
+                        <span id="wind-value" class="font-mono text-emerald-300">1.0x</span>
+                    </div>
+                    <input id="wind-slider" type="range" min="0.1" max="2.5" step="0.1" value="1.0" class="w-full">
+                </div>
+
+                <!-- Cloud Cover -->
+                <div>
+                    <div class="flex items-center justify-between text-xs mb-1.5">
+                        <span class="text-emerald-100/85">Cloud Cover</span>
+                        <span id="cloud-value" class="font-mono text-emerald-300">48%</span>
+                    </div>
+                    <input id="cloud-slider" type="range" min="0.0" max="1.0" step="0.02" value="0.48" class="w-full">
+                </div>
+
+                <!-- Sun Intensity -->
+                <div>
+                    <div class="flex items-center justify-between text-xs mb-1.5">
+                        <span class="text-emerald-100/85">Sun Intensity</span>
+                        <span id="sun-value" class="font-mono text-emerald-300">60%</span>
+                    </div>
+                    <input id="sun-slider" type="range" min="0.0" max="1.5" step="0.05" value="0.60" class="w-full">
+                </div>
+
+                <!-- Rainfall -->
+                <div>
+                    <div class="flex items-center justify-between text-xs mb-1.5">
+                        <span class="text-emerald-100/85">Rainfall</span>
+                        <span id="rainfall-value" class="font-mono text-emerald-300">0%</span>
+                    </div>
+                    <input id="rainfall-slider" type="range" min="0.0" max="1.0" step="0.02" value="0.0" class="w-full">
+                </div>
+
+                <!-- Forest Fog -->
+                <div>
+                    <div class="flex items-center justify-between text-xs mb-1.5">
+                        <span class="text-emerald-100/85">Forest Fog</span>
+                        <span id="fog-value" class="font-mono text-emerald-300">35%</span>
+                    </div>
+                    <input id="fog-slider" type="range" min="0.0" max="1.0" step="0.02" value="0.35" class="w-full">
+                </div>
+
+                <!-- Flowers -->
+                <div class="bg-white/5 border border-white/10 rounded-xl p-3 space-y-2">
+                    <span class="text-xs font-medium text-emerald-100/90">Forest Flowers</span>
+                    <div class="space-y-1.5 pt-0.5">
+                        <div class="flex items-center gap-2">
+                            <span class="text-[11px] text-emerald-200/80 w-20">Rhododendron</span>
+                            <input id="flower-rhodo-slider" type="range" min="0" max="16" step="1" value="6" class="w-full">
+                            <span id="flower-rhodo-val" class="text-[10px] font-mono text-emerald-300/80 w-6 text-right">6</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-[11px] text-emerald-200/80 w-20">Violets</span>
+                            <input id="flower-violet-slider" type="range" min="0" max="40" step="1" value="22" class="w-full">
+                            <span id="flower-violet-val" class="text-[10px] font-mono text-emerald-300/80 w-6 text-right">22</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-[11px] text-emerald-200/80 w-20">Jewelweed</span>
+                            <input id="flower-jewel-slider" type="range" min="0" max="30" step="1" value="14" class="w-full">
+                            <span id="flower-jewel-val" class="text-[10px] font-mono text-emerald-300/80 w-6 text-right">14</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-[11px] text-emerald-200/80 w-20">Rain Lily</span>
+                            <input id="flower-lily-slider" type="range" min="0" max="20" step="1" value="8" class="w-full">
+                            <span id="flower-lily-val" class="text-[10px] font-mono text-emerald-300/80 w-6 text-right">8</span>
+                        </div>
+                        <div class="flex items-center gap-2 pt-1 border-t border-white/10">
+                            <span class="text-[11px] text-emerald-200/80 w-20">Vines &amp; Moss</span>
+                            <input id="vine-density-slider" type="range" min="0" max="2" step="0.1" value="1.0" class="w-full">
+                            <span id="vine-density-val" class="text-[10px] font-mono text-emerald-300/80 w-8 text-right">100%</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-[11px] text-emerald-200/80 w-20">Stream Fish</span>
+                            <input id="fish-count-slider" type="range" min="0" max="40" step="1" value="20" class="w-full">
+                            <span id="fish-count-val" class="text-[10px] font-mono text-emerald-300/80 w-6 text-right">20</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-[11px] text-emerald-200/80 w-20">Fish Jump</span>
+                            <input id="fish-jump-slider" type="range" min="0" max="60" step="1" value="15" class="w-full">
+                            <span id="fish-jump-val" class="text-[10px] font-mono text-emerald-300/80 w-8 text-right">15s</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-[11px] text-emerald-200/80 w-20">Forest Birds</span>
+                            <input id="bird-count-slider" type="range" min="0" max="24" step="1" value="10" class="w-full">
+                            <span id="bird-count-val" class="text-[10px] font-mono text-emerald-300/80 w-6 text-right">10</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Spatial Audio Mixer -->
+                <div class="bg-white/5 border border-white/10 rounded-xl p-3 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-medium text-emerald-100/90">Spatial Audio</span>
+                        <button id="audio-toggle-btn" type="button" class="text-xs px-3 py-1 rounded-lg bg-emerald-600/80 hover:bg-emerald-500 text-white font-medium transition shadow">
+                            Enable Audio
+                        </button>
+                    </div>
+                    <div class="space-y-1.5 pt-1">
+                        <div class="flex items-center gap-2">
+                            <span class="text-[11px] text-emerald-200/85 w-16">Master</span>
+                            <input id="volume-slider" type="range" min="0" max="1" step="0.05" value="0.75" class="w-full">
+                            <span id="volume-val" class="text-[10px] font-mono text-emerald-300/80 w-8 text-right">75%</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-[11px] text-emerald-200/75 w-16">Stream</span>
+                            <input id="stream-vol-slider" type="range" min="0" max="2" step="0.05" value="1.15" class="w-full">
+                            <span id="stream-vol-val" class="text-[10px] font-mono text-emerald-300/80 w-8 text-right">115%</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-[11px] text-emerald-200/75 w-16">Wind</span>
+                            <input id="wind-vol-slider" type="range" min="0" max="2" step="0.05" value="0.45" class="w-full">
+                            <span id="wind-vol-val" class="text-[10px] font-mono text-emerald-300/80 w-8 text-right">45%</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-[11px] text-emerald-200/75 w-16">Footsteps</span>
+                            <input id="footstep-vol-slider" type="range" min="0" max="2" step="0.05" value="1.20" class="w-full">
+                            <span id="footstep-vol-val" class="text-[10px] font-mono text-emerald-300/80 w-8 text-right">120%</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-[11px] text-emerald-200/75 w-16">Birds</span>
+                            <input id="bird-vol-slider" type="range" min="0" max="2" step="0.05" value="0.85" class="w-full">
+                            <span id="bird-vol-val" class="text-[10px] font-mono text-emerald-300/80 w-8 text-right">85%</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-[11px] text-emerald-200/75 w-16">Rain</span>
+                            <input id="rain-vol-slider" type="range" min="0" max="2" step="0.05" value="1.00" class="w-full">
+                            <span id="rain-vol-val" class="text-[10px] font-mono text-emerald-300/80 w-8 text-right">100%</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Time of Day -->
+                <div>
+                    <p class="text-xs text-emerald-100/85 mb-1.5">Time of Day</p>
+                    <div class="grid grid-cols-3 gap-1.5">
+                        <button type="button" data-time="morning" class="time-btn text-xs py-1.5 rounded-xl bg-emerald-600/75 border border-emerald-300/40 text-white font-medium transition">Morning</button>
+                        <button type="button" data-time="noon" class="time-btn text-xs py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 text-emerald-100 transition">Sunbeams</button>
+                        <button type="button" data-time="sunset" class="time-btn text-xs py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 text-emerald-100 transition">Sunset</button>
+                    </div>
+                </div>
+
+                <!-- Camera Presets -->
+                <div>
+                    <p class="text-xs text-emerald-100/85 mb-1.5">Camera View (Arrow Keys / A·Z)</p>
+                    <div class="grid grid-cols-3 gap-1.5">
+                        <button id="cam-forest" type="button" class="text-[11px] py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 text-emerald-100 transition">Forest</button>
+                        <button id="cam-stream" type="button" class="text-[11px] py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 text-emerald-100 transition">Stream</button>
+                        <button id="cam-deer" type="button" class="text-[11px] py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 text-emerald-100 transition">Deer</button>
+                        <button id="cam-bird" type="button" class="text-[11px] py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 text-emerald-100 transition">Birds</button>
+                        <button id="cam-fish" type="button" class="text-[11px] py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 text-emerald-100 transition">Fish</button>
+                        <button id="cam-auto" type="button" class="text-[11px] py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 text-emerald-100 transition">Auto</button>
+                    </div>
+                </div>
+
+                <!-- Real-time Procedural Telemetry -->
+                <div class="border-t border-white/10 pt-2.5">
+                    <div id="telemetry-panel" class="font-mono text-[9px] leading-[1.45] text-emerald-200/70 grid grid-cols-2 gap-x-2 gap-y-0.5 tracking-tight">
+                        <span>FPS: <b id="stat-fps" class="text-emerald-300/90">--</b></span>
+                        <span>Frame: <b id="stat-ms" class="text-emerald-300/90">--</b></span>
+                        <span>Grass: <b id="stat-grass" class="text-emerald-300/90">--</b></span>
+                        <span>Ferns: <b id="stat-ferns" class="text-emerald-300/90">--</b></span>
+                        <span>Trees/Needles: <b id="stat-trees" class="text-emerald-300/90">--</b></span>
+                        <span>Soil Grains: <b id="stat-soil" class="text-emerald-300/90">--</b></span>
+                        <span>Wildlife: <b id="stat-wildlife" class="text-emerald-300/90">--</b></span>
+                        <span>Tris/Calls: <b id="stat-tris" class="text-emerald-300/90">--</b></span>
+                        <span class="col-span-2">Air Haze: <b id="stat-air" class="text-emerald-300/90">--</b></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+
+    <script type="module" src="./js/main.js"></script>
+</body>
+</html>
