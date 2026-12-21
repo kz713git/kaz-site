@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>TimeSlot Dispatcher v2.1 | 空き時間候補ピッカー</title>
+  <title>TimeSlot Dispatcher v2.2 | 空き時間候補ピッカー</title>
   <meta name="description" content="2タップで日英の空き時間候補テキストを生成する単一HTMLツール。入力データはブラウザ内完結・外部送信なし。">
   <meta property="og:title" content="TimeSlot Dispatcher | 空き時間候補ピッカー">
   <meta property="og:description" content="2タップで日英の空き時間候補テキストを生成。ブラウザ内完結・サーバー送信なしの軽量スケジュール調整ツール。">
@@ -751,6 +751,16 @@
       opacity: 1;
       transform: translateY(0);
     }
+
+    /* Confetti Overlay Canvas */
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 9999;
+    }
   </style>
 </head>
 <body data-theme="terminal">
@@ -765,7 +775,7 @@
         <polyline points="12 6 12 12 16 14"></polyline>
       </svg>
       <span>TIMESLOT PICKER</span>
-      <span class="brand-tag">v2.1</span>
+      <span class="brand-tag">v2.2</span>
     </div>
 
     <div class="header-controls">
@@ -907,6 +917,10 @@
             <span>Zoom</span>
           </label>
           <label class="comm-radio-label">
+            <input type="radio" name="commTool" value="teams">
+            <span>Teams</span>
+          </label>
+          <label class="comm-radio-label">
             <input type="radio" name="commTool" value="phone">
             <span>Mobile Phone</span>
           </label>
@@ -975,6 +989,9 @@
 
   <!-- Audio / Visual Toast -->
   <div id="toast">Copied to clipboard</div>
+
+  <!-- Confetti Burst Canvas -->
+  <canvas id="confettiCanvas" aria-hidden="true"></canvas>
 
   <!-- ==========================================================================
        Application Logic (Vanilla ES6)
@@ -1058,10 +1075,11 @@
           commNone: "なし",
           commSaved: "保存済",
           commPrefix: "【連絡手段】",
-          commNames: { meet: "Google Meet", zoom: "Zoom", phone: "携帯電話", mail: "メール" },
+          commNames: { meet: "Google Meet", zoom: "Zoom", teams: "Microsoft Teams", phone: "携帯電話", mail: "メール" },
           commPlaceholders: {
             meet: "Google Meet のURL（自動保存）",
             zoom: "Zoom のURL / ID（自動保存）",
+            teams: "Teams の会議URL（自動保存）",
             phone: "携帯電話番号 例: 090-1234-5678（自動保存）",
             mail: "メールアドレス 例: name@example.com（自動保存）"
           },
@@ -1114,10 +1132,11 @@
           commNone: "None",
           commSaved: "SAVED",
           commPrefix: "Communication: ",
-          commNames: { meet: "Google Meet", zoom: "Zoom", phone: "Mobile Phone", mail: "Email" },
+          commNames: { meet: "Google Meet", zoom: "Zoom", teams: "Microsoft Teams", phone: "Mobile Phone", mail: "Email" },
           commPlaceholders: {
             meet: "Google Meet link (auto-saved)",
             zoom: "Zoom link / ID (auto-saved)",
+            teams: "Microsoft Teams link (auto-saved)",
             phone: "Mobile number e.g. +81-90-xxxx-xxxx (auto-saved)",
             mail: "Email address e.g. name@example.com (auto-saved)"
           },
@@ -1166,7 +1185,7 @@
         nextSlotId: 1,
         isManuallyEdited: false,
         commTool: "none",
-        commDetails: { meet: "", zoom: "", phone: "", mail: "" },
+        commDetails: { meet: "", zoom: "", teams: "", phone: "", mail: "" },
         fontScale: 1.0
       };
 
@@ -1267,6 +1286,130 @@
       }
 
       // --------------------------------------------------------------------------
+      // Confetti Particle Engine (Zero-CDN Canvas 2D)
+      // --------------------------------------------------------------------------
+      const Confetti = {
+        canvas: document.getElementById("confettiCanvas"),
+        ctx: null,
+        particles: [],
+        rafId: null,
+        colors: ["#ff595e", "#ffca3a", "#8ac926", "#1982c4", "#6a4c93", "#ff924c", "#0abde3", "#f368e0", "#2ed573"],
+        resize() {
+          if (!this.canvas) return;
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          const w = window.innerWidth;
+          const h = window.innerHeight;
+          this.canvas.width = Math.floor(w * dpr);
+          this.canvas.height = Math.floor(h * dpr);
+          this.ctx = this.canvas.getContext("2d");
+          if (this.ctx) {
+            this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          }
+        },
+        burst(x, y) {
+          if (!this.canvas) return;
+          if (!this.ctx) this.resize();
+          if (!this.ctx) return;
+
+          const count = 64;
+          const shapes = ["rect", "rect", "ribbon", "circle"];
+
+          for (let i = 0; i < count; i++) {
+            const wideSpread = i < 12;
+            const spread = wideSpread ? 2.2 : 1.35;
+            const angle = -Math.PI / 2 + (Math.random() - 0.5) * spread;
+            const speed = wideSpread
+              ? 4.5 + Math.random() * 6.5
+              : 7.0 + Math.random() * 8.5;
+
+            this.particles.push({
+              x: x + (Math.random() - 0.5) * 14,
+              y: y + (Math.random() - 0.5) * 8,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed - (1.5 + Math.random() * 2.5),
+              gravity: 0.22 + Math.random() * 0.08,
+              drag: 0.982,
+              w: 6 + Math.random() * 5,
+              h: 3.5 + Math.random() * 4,
+              color: this.colors[Math.floor(Math.random() * this.colors.length)],
+              shape: shapes[Math.floor(Math.random() * shapes.length)],
+              rotation: Math.random() * Math.PI * 2,
+              rotSpeed: (Math.random() - 0.5) * 0.24,
+              tilt: Math.random() * Math.PI * 2,
+              tiltSpeed: 0.1 + Math.random() * 0.14,
+              wobble: Math.random() * Math.PI * 2,
+              wobbleSpeed: 0.08 + Math.random() * 0.08,
+              life: 0,
+              maxLife: 78 + Math.floor(Math.random() * 38)
+            });
+          }
+
+          if (this.particles.length > 260) {
+            this.particles.splice(0, this.particles.length - 260);
+          }
+
+          if (!this.rafId) {
+            this.loop();
+          }
+        },
+        loop() {
+          const ctx = this.ctx;
+          if (!ctx) return;
+          const w = window.innerWidth;
+          const h = window.innerHeight;
+          ctx.clearRect(0, 0, w, h);
+
+          for (let i = this.particles.length - 1; i >= 0; i--) {
+            const p = this.particles[i];
+            p.life++;
+            p.vx *= p.drag;
+            p.vy = p.vy * p.drag + p.gravity;
+            p.wobble += p.wobbleSpeed;
+            p.x += p.vx + Math.sin(p.wobble) * 0.7;
+            p.y += p.vy;
+            p.rotation += p.rotSpeed;
+            p.tilt += p.tiltSpeed;
+
+            const progress = p.life / p.maxLife;
+            const alpha = progress > 0.65 ? Math.max(0, 1 - (progress - 0.65) / 0.35) : 1;
+
+            if (p.life >= p.maxLife || p.y > h + 30 || alpha <= 0) {
+              this.particles.splice(i, 1);
+              continue;
+            }
+
+            ctx.save();
+            ctx.globalAlpha = alpha;
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.rotation);
+            const flipScale = Math.cos(p.tilt);
+            ctx.scale(1, Math.abs(flipScale) < 0.15 ? 0.15 : flipScale);
+            ctx.fillStyle = p.color;
+
+            if (p.shape === "circle") {
+              ctx.beginPath();
+              ctx.arc(0, 0, p.h * 0.65, 0, Math.PI * 2);
+              ctx.fill();
+            } else if (p.shape === "ribbon") {
+              ctx.fillRect(-p.w * 0.7, -p.h * 0.3, p.w * 1.4, p.h * 0.6);
+            } else {
+              ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+            }
+            ctx.restore();
+          }
+
+          if (this.particles.length > 0) {
+            this.rafId = window.requestAnimationFrame(() => this.loop());
+          } else {
+            ctx.clearRect(0, 0, w, h);
+            this.rafId = null;
+          }
+        }
+      };
+
+      window.addEventListener("resize", () => Confetti.resize());
+
+      // --------------------------------------------------------------------------
       // Manual Edit Guard Helpers
       // --------------------------------------------------------------------------
       function setManualEdited(flag) {
@@ -1309,7 +1452,7 @@
           if (raw) {
             const parsed = JSON.parse(raw);
             if (parsed && typeof parsed === "object") {
-              ["meet", "zoom", "phone", "mail"].forEach((key) => {
+              ["meet", "zoom", "teams", "phone", "mail"].forEach((key) => {
                 if (typeof parsed[key] === "string") {
                   STATE.commDetails[key] = parsed[key];
                 }
@@ -1865,27 +2008,31 @@
         });
 
         // Clipboard Copy
-        els.btnCopy.addEventListener("click", () => {
+        els.btnCopy.addEventListener("click", (e) => {
           const val = els.outputBox.value.trim();
           if (!val) {
             showToast(DICT[STATE.lang].emptyCopyToast);
             return;
           }
+          const rect = els.btnCopy.getBoundingClientRect();
+          const originX = (e && e.clientX) ? e.clientX : rect.left + rect.width / 2;
+          const originY = (e && e.clientY) ? e.clientY : rect.top + rect.height / 2;
+          const onCopySuccess = () => {
+            Sound.success();
+            Confetti.burst(originX, originY);
+            showToast(DICT[STATE.lang].copiedToast);
+          };
+
           if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(val).then(() => {
-              Sound.success();
-              showToast(DICT[STATE.lang].copiedToast);
-            }).catch(() => {
+            navigator.clipboard.writeText(val).then(onCopySuccess).catch(() => {
               els.outputBox.select();
               document.execCommand("copy");
-              Sound.success();
-              showToast(DICT[STATE.lang].copiedToast);
+              onCopySuccess();
             });
           } else {
             els.outputBox.select();
             document.execCommand("copy");
-            Sound.success();
-            showToast(DICT[STATE.lang].copiedToast);
+            onCopySuccess();
           }
         });
 
