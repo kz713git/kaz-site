@@ -11,6 +11,9 @@
       --bg: #0b1113;
       --surface: #121b1e;
       --surface-subtle: #192528;
+      --surface-glass: rgba(14, 22, 25, 0.66);
+      --surface-glass-hover: rgba(18, 29, 33, 0.78);
+      --surface-subtle-glass: rgba(20, 32, 35, 0.68);
       --border: #2a3a3d;
       --border-hover: #81d8d0;
       --text-main: #e8f1f0;
@@ -29,7 +32,8 @@
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { min-height: 100vh; background: radial-gradient(ellipse at 82% 0%, #142426 0, var(--bg) 42rem); color: var(--text-main); font-family: var(--font-sans); line-height: 1.6; padding: 40px 20px 80px; }
     button, input { font: inherit; }
-    .container { max-width: 960px; margin: 0 auto; }
+    #wave-canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; z-index: 0; }
+    .container { position: relative; z-index: 1; max-width: 960px; margin: 0 auto; }
     header { margin-bottom: 32px; padding-bottom: 24px; border-bottom: 1px solid var(--border); }
     .top-nav { margin-bottom: 16px; }
     .back-link { display: inline-flex; align-items: center; gap: 6px; color: var(--accent); text-decoration: none; font-size: .9rem; font-weight: 500; transition: transform .15s ease; }
@@ -37,26 +41,26 @@
     .header-title-row { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 12px; }
     h1 { font-size: clamp(2.4rem, 6vw, 3.6rem); font-weight: 700; letter-spacing: -.04em; line-height: 1.05; }
     .subtitle { color: var(--text-muted); font-size: 1.05rem; margin-top: 6px; }
-    .counter { font: .85rem var(--font-mono); color: var(--accent); background: var(--surface-subtle); padding: 4px 10px; border-radius: 20px; border: 1px solid var(--border); }
+    .counter { font: .85rem var(--font-mono); color: var(--accent); background: var(--surface-subtle-glass); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); padding: 4px 10px; border-radius: 20px; border: 1px solid var(--border); }
     .controls { display: flex; flex-direction: column; gap: 16px; margin-bottom: 28px; }
     @media (min-width: 640px) { .controls { flex-direction: row; align-items: center; justify-content: space-between; } }
     .search-box { position: relative; flex: 1; max-width: 420px; }
-    .search-input { width: 100%; padding: 10px 38px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text-main); font-size: .95rem; outline: none; box-shadow: var(--shadow-sm); transition: border-color .2s, box-shadow .2s; }
+    .search-input { width: 100%; padding: 10px 38px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-glass); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); color: var(--text-main); font-size: .95rem; outline: none; box-shadow: var(--shadow-sm); transition: border-color .2s, box-shadow .2s; }
     .search-input::placeholder { color: #819493; }
     .search-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
     .search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted); pointer-events: none; }
     .kbd-hint { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font: .75rem var(--font-mono); background: var(--surface-subtle); border: 1px solid var(--border); padding: 2px 6px; border-radius: 4px; color: var(--text-muted); pointer-events: none; }
     .filter-group { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    .filter-btn { background: var(--surface); border: 1px solid var(--border); color: var(--text-muted); padding: 6px 14px; border-radius: 20px; font-size: .85rem; font-weight: 500; cursor: pointer; transition: all .15s ease; }
+    .filter-btn { background: var(--surface-glass); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); border: 1px solid var(--border); color: var(--text-muted); padding: 6px 14px; border-radius: 20px; font-size: .85rem; font-weight: 500; cursor: pointer; transition: all .15s ease; }
     .filter-btn:hover { border-color: var(--accent); color: var(--accent); }
     .filter-btn.active { background: var(--accent); color: #09201e; border-color: var(--accent); }
-    .view-toggle { display: inline-flex; background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 8px; padding: 2px; }
+    .view-toggle { display: inline-flex; background: var(--surface-subtle-glass); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); border: 1px solid var(--border); border-radius: 8px; padding: 2px; }
     .view-btn { background: transparent; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; color: var(--text-muted); display: flex; align-items: center; }
     .view-btn.active { background: var(--surface); color: var(--accent); box-shadow: var(--shadow-sm); }
     .lab-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
     .lab-grid.list-view { grid-template-columns: 1fr; gap: 8px; }
-    .card { --px: 50%; --py: 50%; border: 1px solid var(--border); border-radius: var(--radius); padding: 17px 19px; text-decoration: none; color: inherit; display: flex; flex-direction: column; justify-content: space-between; transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease; position: relative; isolation: isolate; box-shadow: var(--shadow-sm); min-height: 130px; background: radial-gradient(180px circle at var(--px) var(--py), rgba(129,216,208,.12), transparent 72%), var(--surface); }
-    .card:hover, .card:focus-visible { border-color: var(--accent); outline: none; box-shadow: 0 0 0 1px rgba(129,216,208,.25), var(--shadow-md); }
+    .card { --px: 50%; --py: 50%; border: 1px solid var(--border); border-radius: var(--radius); padding: 17px 19px; text-decoration: none; color: inherit; display: flex; flex-direction: column; justify-content: space-between; transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease; position: relative; isolation: isolate; box-shadow: var(--shadow-sm); min-height: 130px; background: radial-gradient(180px circle at var(--px) var(--py), rgba(129,216,208,.12), transparent 72%), var(--surface-glass); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+    .card:hover, .card:focus-visible { border-color: var(--accent); outline: none; background: radial-gradient(180px circle at var(--px) var(--py), rgba(129,216,208,.14), transparent 72%), var(--surface-glass-hover); box-shadow: 0 0 0 1px rgba(129,216,208,.25), var(--shadow-md); }
     .card:hover { transform: translateY(-2px); }
     .list-view .card { min-height: auto; flex-direction: row; align-items: center; padding: 11px 17px; gap: 16px; }
     .list-view .card:hover { transform: translateX(3px); }
@@ -82,6 +86,7 @@
   </style>
 </head>
 <body>
+  <canvas id="wave-canvas" aria-hidden="true"></canvas>
   <div class="container">
     <header>
       <div class="top-nav"><a href="/" class="back-link"><span aria-hidden="true">←</span> Home</a></div>
@@ -116,7 +121,7 @@
       { id: "yakushima-v5", title: "Yakushima V5", desc: "Yakushima interactive simulation", url: "yakushima/index.html", category: "visual", tag: "Interactive" },
       { id: "inei-raisan-modern", title: "陰翳礼讃 — 現代語訳", desc: "Junichiro Tanizaki’s In Praise of Shadows in modern Japanese, with adjustable themes and text size.", url: "20261130_Inei_Raisan_Modern.html", category: "sim", tag: "Reading" },
       { id: "circular-partners-analysis-report", title: "Circular Partners — Analysis Report", desc: "経済産業省「サーキュラーパートナーズ」の目標設定データ分析レポート", url: "20260729%20Circular%20Pertners%20-%20Analysis%20Report.html", category: "visual", tag: "Analysis" },
-      { id: "circular-partners-analysis-report", title: "Luminous Background Noise", desc: "Background Noise", url: "v4_Luminous_Nixie_Console.html", category: "tool", tag: "Audio" },
+      { id: "luminous-background-noise", title: "Luminous Background Noise", desc: "Background Noise", url: "v4_Luminous_Nixie_Console.html", category: "tool", tag: "Audio" },
       { id: "first-principles-theory", title: "第一原理思考を使ってあらゆる問題を解く方法", desc: "問題を事実まで分解し、ゼロから解決策を組み立てる小冊子型インタラクティブレポート。", url: "1st-thinking-theory.html", category: "sim", tag: "Reading" }
 
     ];
@@ -166,6 +171,296 @@
     btnGrid.addEventListener("click", () => { btnGrid.classList.add("active"); btnList.classList.remove("active"); gridEl.classList.remove("list-view"); });
     btnList.addEventListener("click", () => { btnList.classList.add("active"); btnGrid.classList.remove("active"); gridEl.classList.add("list-view"); });
     render();
+
+    (function initDotWave() {
+      const canvas = document.getElementById("wave-canvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+
+      const PALETTE = {
+        base: [168, 198, 202],
+        peak: [204, 246, 238],
+        ripple: [120, 244, 224]
+      };
+      const SPACING = 18;
+      const WAVE_STRENGTH = 1.45;
+      const HOVER_STRENGTH = 0.17;
+      const MAX_RIPPLES = 16;
+
+      let width = 0;
+      let height = 0;
+      let dpr = 1;
+      let rafId = 0;
+      let elapsed = 0;
+      let lastFrameTime = 0;
+      let ro = null;
+
+      const ripples = [];
+      let lastSpawnX = -999;
+      let lastSpawnY = -999;
+      let lastSpawnTime = 0;
+      let pointerX = -999;
+      let pointerY = -999;
+      let pointerActive = false;
+
+      function drawFrame(t, now) {
+        if (width < 60 || height < 60) return;
+
+        for (let i = ripples.length - 1; i >= 0; i--) {
+          if (now - ripples[i].born > ripples[i].life) {
+            ripples.splice(i, 1);
+          }
+        }
+
+        ctx.clearRect(0, 0, width, height);
+
+        const cols = Math.ceil(width / SPACING) + 5;
+        const rows = Math.ceil(height / SPACING) + 5;
+        const offsetX = -SPACING * 2;
+        const offsetY = -SPACING * 2;
+
+        const baseR = PALETTE.base[0];
+        const baseG = PALETTE.base[1];
+        const baseB = PALETTE.base[2];
+        const peakR = PALETTE.peak[0];
+        const peakG = PALETTE.peak[1];
+        const peakB = PALETTE.peak[2];
+        const ripR = PALETTE.ripple[0];
+        const ripG = PALETTE.ripple[1];
+        const ripB = PALETTE.ripple[2];
+
+        const camX = width * 0.42;
+        const camY = height * 0.48;
+        const focal = Math.max(520, width * 0.68);
+        const ridgeSpread = Math.max(320, width * 0.58);
+
+        for (let r = 0; r < rows; r++) {
+          const gy = offsetY + r * SPACING;
+          const ny = gy / height;
+          const ridgeCenterX = width * (0.36 + (ny - 0.5) * 0.34);
+          const curveX = ridgeCenterX + Math.sin(ny * 3.1 + t * 0.32) * (width * 0.14);
+
+          for (let c = 0; c < cols; c++) {
+            const gx = offsetX + c * SPACING;
+            const nx = gx / width;
+
+            const w1 = Math.sin(nx * 4.6 + t * 0.76 + Math.cos(ny * 2.9 - t * 0.44) * 1.45);
+            const w2 = Math.cos(ny * 5.2 - t * 0.62 + nx * 2.5);
+            const w3 = Math.sin((nx * 3.1 - ny * 3.6) - t * 0.88);
+            const waveRaw = w1 * 0.56 + w2 * 0.28 + w3 * 0.16;
+
+            const distFromRidge = Math.abs(gx - curveX);
+            const envelope = 0.58 + 0.42 * Math.exp(-(distFromRidge * distFromRidge) / (2 * ridgeSpread * ridgeSpread * 0.60));
+
+            let rippleZ = 0;
+            let rippleEnergy = 0;
+            let dispX = 0;
+            let dispY = 0;
+
+            if (HOVER_STRENGTH > 0.005) {
+              for (let i = 0; i < ripples.length; i++) {
+                const rp = ripples[i];
+                const age = Math.max(0, now - rp.born);
+                const dx = gx - rp.x;
+                const dy = gy - rp.y;
+                const dist = Math.hypot(dx, dy);
+                const front = age * rp.speed;
+                const diff = dist - front;
+
+                if (Math.abs(diff) < rp.wavelength * 2.4) {
+                  const lifeFade = Math.max(0, 1 - age / rp.life);
+                  const ringEnv = Math.exp(-(diff * diff) / (2 * rp.wavelength * rp.wavelength * 0.5));
+                  const phase = Math.cos((diff / rp.wavelength) * Math.PI * 2);
+                  const amp = rp.power * HOVER_STRENGTH * lifeFade * ringEnv;
+                  rippleZ += phase * amp * 92;
+                  rippleEnergy += Math.max(0, phase * 0.55 + 0.45) * amp * 1.2;
+                  if (dist > 0.001) {
+                    const push = phase * amp * 5.2;
+                    dispX += (dx / dist) * push;
+                    dispY += (dy / dist) * push;
+                  }
+                }
+              }
+
+              if (pointerActive) {
+                const pdx = gx - pointerX;
+                const pdy = gy - pointerY;
+                const pdist = Math.hypot(pdx, pdy);
+                const hoverRadius = 88;
+                if (pdist < hoverRadius) {
+                  const lift = Math.pow(1 - pdist / hoverRadius, 2) * HOVER_STRENGTH;
+                  rippleZ += lift * 72;
+                  rippleEnergy += lift * 0.85;
+                  if (pdist > 0.001) {
+                    dispX += (pdx / pdist) * lift * 4.2;
+                    dispY += (pdy / pdist) * lift * 4.2;
+                  }
+                }
+              }
+            }
+
+            const ambientZ = waveRaw * 118 * WAVE_STRENGTH * (0.44 + envelope * 0.86);
+            const z = Math.max(-240, Math.min(280, ambientZ + rippleZ));
+            const scale = focal / Math.max(180, focal - z);
+
+            const bendX = Math.sin(ny * 4.2 + t * 0.58) * 15 * WAVE_STRENGTH + w1 * 11 * WAVE_STRENGTH;
+            const bendY = Math.cos(nx * 3.6 - t * 0.52) * 12 * WAVE_STRENGTH + w2 * 8 * WAVE_STRENGTH;
+
+            const worldX = gx + bendX + dispX;
+            const worldY = gy + bendY + dispY;
+            const px = camX + (worldX - camX) * scale;
+            const py = camY + (worldY - camY) * scale;
+
+            const depth = Math.max(0, Math.min(1.2, (z + 140) / 270));
+            const vis = depth * (0.34 + envelope * 0.78) + rippleEnergy * 0.48;
+            if (vis < 0.10) continue;
+
+            const radius = Math.max(
+              0.42,
+              (0.40 + Math.pow(depth, 1.8) * 1.75 + Math.min(0.85, rippleEnergy * 0.72)) * (0.85 + scale * 0.15)
+            );
+            const alpha = Math.max(
+              0,
+              Math.min(0.82, Math.pow(Math.min(1.06, vis), 1.50) * 0.62 + Math.min(0.22, rippleEnergy * 0.22))
+            );
+            if (alpha < 0.025) continue;
+
+            const peakMix = Math.max(0, Math.min(1, (depth - 0.50) * 1.5));
+            const ripMix = Math.max(0, Math.min(1, rippleEnergy * 0.85));
+
+            let rr = baseR + (peakR - baseR) * peakMix;
+            let gg = baseG + (peakG - baseG) * peakMix;
+            let bb = baseB + (peakB - baseB) * peakMix;
+
+            rr = rr + (ripR - rr) * ripMix;
+            gg = gg + (ripG - gg) * ripMix;
+            bb = bb + (ripB - bb) * ripMix;
+
+            ctx.fillStyle = `rgba(${rr | 0},${gg | 0},${bb | 0},${alpha.toFixed(3)})`;
+            ctx.beginPath();
+            ctx.arc(px, py, radius, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+
+      function resize() {
+        const rect = canvas.getBoundingClientRect();
+        const w = Math.floor(rect.width || window.innerWidth);
+        const h = Math.floor(rect.height || window.innerHeight);
+        if (w < 60 || h < 60) {
+          width = 0;
+          height = 0;
+          return;
+        }
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = w;
+        height = h;
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        if (!document.hidden) {
+          drawFrame(elapsed, performance.now());
+        }
+      }
+
+      function spawnRipple(x, y, basePower) {
+        if (HOVER_STRENGTH <= 0.005) return;
+        const now = performance.now();
+        ripples.push({
+          x,
+          y,
+          born: now,
+          power: basePower,
+          speed: 0.18 + Math.random() * 0.025,
+          wavelength: 48 + Math.random() * 12,
+          life: 2000 + basePower * 450
+        });
+        if (ripples.length > MAX_RIPPLES) {
+          ripples.shift();
+        }
+      }
+
+      function tick(now) {
+        if (document.hidden) {
+          rafId = 0;
+          return;
+        }
+        if (lastFrameTime > 0) {
+          const dt = Math.min(Math.max(0, (now - lastFrameTime) * 0.001), 0.05);
+          elapsed += dt * 0.5;
+        }
+        lastFrameTime = now;
+        drawFrame(elapsed, now);
+        rafId = requestAnimationFrame(tick);
+      }
+
+      function stopLoop() {
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+        lastFrameTime = 0;
+      }
+
+      function syncLoop() {
+        if (document.hidden) {
+          stopLoop();
+          return;
+        }
+        if (!rafId) {
+          lastFrameTime = 0;
+          rafId = requestAnimationFrame(tick);
+        }
+      }
+
+      window.addEventListener("pointermove", event => {
+        const x = event.clientX;
+        const y = event.clientY;
+        pointerX = x;
+        pointerY = y;
+        pointerActive = true;
+        const now = performance.now();
+        const dist = Math.hypot(x - lastSpawnX, y - lastSpawnY);
+        if (dist > 34 || now - lastSpawnTime > 200) {
+          spawnRipple(x, y, Math.min(1.0, Math.max(0.45, dist / 75)));
+          lastSpawnX = x;
+          lastSpawnY = y;
+          lastSpawnTime = now;
+        }
+      }, { passive: true });
+
+      window.addEventListener("pointerdown", event => {
+        spawnRipple(event.clientX, event.clientY, 1.25);
+        lastSpawnX = event.clientX;
+        lastSpawnY = event.clientY;
+        lastSpawnTime = performance.now();
+      }, { passive: true });
+
+      document.documentElement.addEventListener("pointerleave", () => {
+        pointerActive = false;
+      });
+      window.addEventListener("blur", () => {
+        pointerActive = false;
+      });
+
+      document.addEventListener("visibilitychange", syncLoop);
+
+      if (typeof ResizeObserver !== "undefined") {
+        ro = new ResizeObserver(resize);
+        ro.observe(document.documentElement);
+      }
+      window.addEventListener("resize", resize);
+
+      window.addEventListener("beforeunload", () => {
+        stopLoop();
+        if (ro) ro.disconnect();
+      });
+
+      resize();
+      syncLoop();
+    })();
   </script>
 </body>
 </html>
