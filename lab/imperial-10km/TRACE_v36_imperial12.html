@@ -155,7 +155,7 @@ body.show-pads .vpad{display:flex}
 <div id="pad-look" class="vpad"><div class="vpad-knob"></div><div class="vpad-lbl">LOOK</div></div>
 <div id="drop-overlay">
   <div>DROP ./DATA/* FILES (MULTI-FILE OK)</div>
-  <div style="font-size:10px;color:#9ca3af;margin-top:8px">tokyo_rail_imperial_12km_lite / roads_imperial_12km_lite / foot_imperial_2500_lite / bldg_imperial_3500_lite（7km・10km・SPT版も互換）</div>
+  <div style="font-size:10px;color:#9ca3af;margin-top:8px">tokyo_rail_imperial_12km_lite / roads_imperial_12km_lite / foot_imperial_2500_lite / bldg_imperial_12km_circle_lite（7km・10km・SPT版も互換）</div>
 </div>
 <input id="file-input" type="file" accept=".geojson,.json,.csv" multiple>
 
@@ -1237,18 +1237,18 @@ function applyBldgLite(json) {
 async function tryLoadExternalData() {
   if (location.protocol === "file:") { setSt(elStLite, "DROP JSON TO LOAD", "m-warn"); return; }
   const safeFetch = async (path) => { try { const res = await fetch(path, { cache: "no-store" }); return res.ok ? await res.json() : null; } catch { return null; } };
-  const [tt, odpt, lite12, roads12, foot25, bldg35] = await Promise.all([
+  const [tt, odpt, lite12, roads12, foot25, bldg12Circle] = await Promise.all([
     safeFetch("./data/oedo_e27_timetable.json"),
     safeFetch("./data/odpt_timetables_lite.json"),
     safeFetch("./data/tokyo_rail_imperial_12km_lite.json"),
     safeFetch("./data/roads_imperial_12km_lite.json"),
     safeFetch("./data/foot_imperial_2500_lite.json"),
-    safeFetch("./data/bldg_imperial_3500_lite.json")
+    safeFetch("./data/bldg_imperial_12km_circle_lite.json")
   ]);
   const lite  = lite12  || await safeFetch("./data/tokyo_rail_imperial_10km_lite.json");
   const roads = roads12 || await safeFetch("./data/roads_imperial_10km_lite.json");
   const foot  = foot25  || await safeFetch("./data/foot_imperial_1600_lite.json");
-  const bldg  = bldg35  || await safeFetch("./data/bldg_imperial_12km_circle_lite.json") || await safeFetch("./data/bldg_imperial_2500_lite.json");
+  const bldg  = bldg12Circle || await safeFetch("./data/bldg_imperial_2500_lite.json");
   if (tt) parseTimetable(tt);
   if (odpt) { odptMeta = odpt; setSt(elStOdpt, `OK ${odpt.total_timetables} TT`, "m-ok"); } else setSt(elStOdpt, "WAIT KEY (DUMMY SIM)", "m-dim");
   if (lite) buildUnifiedRailScene(lite); else setSt(elStLite, "DROP JSON TO LOAD", "m-warn");
