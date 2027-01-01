@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no">
-<title>TRACE SRC-0412 v3.6 — IMPERIAL R=12km (Left-Hand 3× Traffic, 4km/h Crowd & 634m Skytree)</title>
+<title>TRACE SRC-0412 v3.7 — IMPERIAL R=12km (iPhone OOM Fix & Dynamic Camera-Centered Crowd)</title>
 <style>
 :root{
   --bg:#060a11;
@@ -144,7 +144,7 @@ body.show-pads .vpad{display:flex}
 <div id="scanlines"></div>
 <canvas id="grain" width="256" height="256"></canvas>
 <div class="reticle"></div>
-<div id="badge" class="txt-halo">INIT THREE.JS r0.160 // V3.6 LHT 3× TRAFFIC + 4KM/H CROWD + SKYTREE</div>
+<div id="badge" class="txt-halo">INIT THREE.JS r0.160 // V3.7 MOBILE-SAFE + CAMERA CROWD</div>
 <div id="err-banner"></div>
 <div id="train-pop"></div>
 <div id="follow-bar">
@@ -155,7 +155,7 @@ body.show-pads .vpad{display:flex}
 <div id="pad-look" class="vpad"><div class="vpad-knob"></div><div class="vpad-lbl">LOOK</div></div>
 <div id="drop-overlay">
   <div>DROP ./DATA/* FILES (MULTI-FILE OK)</div>
-  <div style="font-size:10px;color:#9ca3af;margin-top:8px">tokyo_rail_imperial_12km_lite / roads_imperial_12km_lite / foot_imperial_2500_lite / bldg_imperial_12km_circle_lite（7km・10km・SPT版も互換）</div>
+  <div style="font-size:10px;color:#9ca3af;margin-top:8px">tokyo_rail_imperial_12km_lite / roads_imperial_12km_lite / foot_imperial_2500_lite / bldg_imperial_12km_circle_lite</div>
 </div>
 <input id="file-input" type="file" accept=".geojson,.json,.csv" multiple>
 
@@ -163,9 +163,9 @@ body.show-pads .vpad{display:flex}
   <div class="corner c-tl"></div><div class="corner c-tr"></div><div class="corner c-bl"></div><div class="corner c-br"></div>
 
   <div class="tl-box txt-halo">
-    <div class="tl-label">TRACE // V3.6 LHT 3× TRAFFIC × 4KM/H CROWD × SKYTREE 634M</div>
+    <div class="tl-label">TRACE // V3.7 MOBILE-SAFE × LOCAL CROWD × SKYTREE 634M</div>
     <div class="tl-code">IMPERIAL R=12KM</div>
-    <div class="tl-sub">35.68518°N 139.75280°E // LEFT-HAND TRAFFIC · WIRE SEDAN/BUS · SKYTREE 634M</div>
+    <div class="tl-sub" id="tl-sub">35.68518°N 139.75280°E // LEFT-HAND TRAFFIC · WIRE SEDAN/BUS · SKYTREE 634M</div>
     <div class="row">
       <button class="chip active" id="btn-mode-surf" type="button">SURFACE</button>
       <button class="chip" id="btn-mode-xray" type="button">X-RAY</button>
@@ -256,7 +256,7 @@ body.show-pads .vpad{display:flex}
     <div class="hints"><b>DROP JSON</b> TO LOAD · <b>CLICK</b> FOLLOW TRAIN · <b>WASD/↑↓←→</b> MOVE · <b>Z/X</b> UP/DN · <b>ESC</b> UNFOLLOW · <b>1–9</b> SECTOR · <b>U</b> IK · <b>T</b> E27 · <b>H</b> HUD</div>
   </div>
 
-  <div class="attrib">GSI dem_png · © OpenStreetMap contributors · LHT 3× Traffic · 4km/h Crowd · Tokyo Skytree 634m</div>
+  <div class="attrib">GSI dem_png · © OpenStreetMap contributors · Mobile-Safe OOM Guard · Tokyo Skytree 634m</div>
 </div>
 
 <script type="module">
@@ -266,6 +266,14 @@ window.addEventListener("error", (e) => showErr(e.message || String(e.error || e
 window.addEventListener("unhandledrejection", (e) => showErr(e.reason?.message || String(e.reason || e)));
 
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
+
+// =========================================================
+// Device Profile（iPhone OOM クラッシュ完全回避・PCは無劣化）
+// =========================================================
+const QS = new URLSearchParams(location.search);
+const IS_MOBILE = QS.get("mobile") === "1" || QS.get("lite") === "1" ||
+  /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) ||
+  (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 
 // =========================================================
 // Constants (Imperial Palace Origin, R=12km)
@@ -285,8 +293,15 @@ const TRAIL_LEVELS = [1.2, 2.4, 3.8];
 // 平均 4.0 km/h (= 1.111 m/s)
 const WALK_MIN_MPS = 0.90, WALK_MAX_MPS = 1.32;
 const FOOT_RADIUS_M = 2500;
-const CROWD_SHOW_R = 195, IK_SHOW_R = 46;
-const MAX_CROWD_POOL = 4500;
+const CROWD_SHOW_R = 220, IK_SHOW_R = 46;
+const MAX_CROWD_POOL = IS_MOBILE ? 900 : 3200;
+const CROWD_FOCUS_R = 140; // カメラ注視点から半径1.4km以内に歩行者を密度集中！
+
+// 交通 & 建物バジェット（iPhone は Jetsam 回避）
+const MAX_VEH_POOL      = IS_MOBILE ? 1200 : 6000;
+const TRAFFIC_TRAIL_SEGS = IS_MOBILE ? 5 : 8;
+const MAX_TRAINS_POOL   = IS_MOBILE ? 150 : 380;
+const MOBILE_MAX_BLDGS  = 28000; // iPhone: 中心2.5km全棟 + 外周24m以上のランドマークを優先保持
 
 const COL_ORANGE = 0xff6a00, COL_SLATE_EDGE = 0x7c8794, COL_GOLD_EDGE = 0xb9a47c;
 const COL_CYAN = 0x5fb8d9, COL_RAIL_CORE = 0x7aa8c2, COL_FOOT_LINE = 0x4b6a7c;
@@ -351,13 +366,13 @@ const DEFAULT_UG_DEPTH_M = 18.0;
 
 const PRESETS = [
   { id:"imperial", code:"IMP",  name:"PALACE",     lat:35.685175, lon:139.752800, r:260,  theta:0.55,  phi:1.02, ty:6,  depthM:null, depthLabel:"GL" },
-  { id:"tokyo",    code:"TYO",  name:"TOKYO/OTE",  lat:35.682800, lon:139.766500, r:160,  theta:-0.85, phi:1.12, ty:-2, depthM:33.5, depthLabel:"-33.5M*" },
-  { id:"roppongi", code:"E23",  name:"ROPPONGI",   lat:35.662836, lon:139.731443, r:155,  theta:-0.78, phi:1.16, ty:-4, depthM:42.3, depthLabel:"-42.3M*" },
-  { id:"iidabashi",code:"E06",  name:"IIDABASHI",  lat:35.702100, lon:139.745000, r:165,  theta:0.35,  phi:1.12, ty:-2, depthM:32.1, depthLabel:"-32.1M*" },
-  { id:"shinjuku", code:"E27",  name:"SHINJUKU",   lat:35.689600, lon:139.700570, r:175,  theta:-0.45, phi:1.06, ty:4,  depthM:36.6, depthLabel:"-36.6M*" },
-  { id:"shibuya",  code:"JY20", name:"SHIBUYA",    lat:35.658034, lon:139.701636, r:180,  theta:0.85,  phi:1.06, ty:4,  depthM:28.6, depthLabel:"-28.6M*" },
+  { id:"tokyo",    code:"TYO",  name:"TOKYO/OTE",  lat:35.682800, lon:139.766500, r:120,  theta:-0.85, phi:1.14, ty:-1, depthM:33.5, depthLabel:"-33.5M*" },
+  { id:"roppongi", code:"E23",  name:"ROPPONGI",   lat:35.662836, lon:139.731443, r:130,  theta:-0.78, phi:1.16, ty:-4, depthM:42.3, depthLabel:"-42.3M*" },
+  { id:"iidabashi",code:"E06",  name:"IIDABASHI",  lat:35.702100, lon:139.745000, r:135,  theta:0.35,  phi:1.12, ty:-2, depthM:32.1, depthLabel:"-32.1M*" },
+  { id:"shinjuku", code:"E27",  name:"SHINJUKU",   lat:35.689600, lon:139.700570, r:120,  theta:-0.45, phi:1.08, ty:2,  depthM:36.6, depthLabel:"-36.6M*" },
+  { id:"shibuya",  code:"JY20", name:"SHIBUYA",    lat:35.658034, lon:139.701636, r:125,  theta:0.85,  phi:1.08, ty:2,  depthM:28.6, depthLabel:"-28.6M*" },
   { id:"skytree",  code:"SKY",  name:"SKYTREE",    lat:SKYTREE_LAT, lon:SKYTREE_LON, r:155, theta:-0.65, phi:1.12, ty:26, depthM:null, depthLabel:"+634M" },
-  { id:"spt",      code:"SPT",  name:"PARK TOWER", lat:35.685470, lon:139.690760, r:165,  theta:0.62,  phi:1.04, ty:8,  depthM:null, depthLabel:"GL" },
+  { id:"spt",      code:"SPT",  name:"PARK TOWER", lat:35.685470, lon:139.690760, r:120,  theta:0.62,  phi:1.06, ty:6,  depthM:null, depthLabel:"GL" },
   { id:"overview", code:"12KM", name:"FULL BASIN", lat:35.685175, lon:139.752800, r:1620, theta:0.42,  phi:0.88, ty:0,  depthM:null, depthLabel:"—" }
 ];
 
@@ -509,7 +524,7 @@ function updateTimetableHUD() {
 const state = {
   presetIdx:0, demZoom:13, exagIdx:1, actorScaleIdx:0, depthExagIdx:1, trailIdx:1,
   trafficMul:1.0, crowdMul:1.0,
-  viewMode:"surface", autoOrbit:false, fxOn:true, frameIdx:0,
+  viewMode:"surface", autoOrbit:false, fxOn:!IS_MOBILE, frameIdx:0,
   bldgCount:0, bldgVerts:0, r:260, theta:0.55, phi:1.02, targetR:260, targetTheta:0.55, targetPhi:1.02,
   tx:0, ty:6, tz:0, targetTx:0, targetTy:6, targetTz:0, dragging:false, dragMoved:false, panMode:false, lastX:0, lastY:0,
   downX:0, downY:0,
@@ -525,7 +540,8 @@ const state = {
   trafficEntries:[], trafficRoads:[], carBodyInst:null, busBodyInst:null,
   trafficTrailGeo:null, trafficHeadGeo:null,
   carBodyMat:null, busBodyMat:null, trafficHeadPts:null,
-  trafficCarCount:0, trafficBusCount:0, trafficVisibleNow:0
+  trafficCarCount:0, trafficBusCount:0, trafficVisibleNow:0,
+  crowdFocusX: 99999, crowdFocusZ: 99999
 };
 
 const llToXZ = (lat, lon) => ({ x:(lon-ORIGIN_LON)*METERS_PER_LON*SCALE, z:-(lat-ORIGIN_LAT)*METERS_PER_LAT*SCALE });
@@ -544,9 +560,9 @@ const sampleElev = (lat, lon) => state.demSampler ? state.demSampler(lat, lon) :
 const sampleY = (lat, lon) => sampleElev(lat, lon) * EXAG_LEVELS[state.exagIdx] * SCALE;
 const sampleYFromXZ = (xUnit, zUnit) => { const ll = xzToLL(xUnit, zUnit); return sampleY(ll.lat, ll.lon); };
 
-// IndexedDB
+// IndexedDB（iPhoneはメモリ温存のためスキップ可能だが通常読込OK）
 let dbP = null;
-const openDB = () => dbP || (dbP = new Promise((res)=>{ try{const r=indexedDB.open("imperial12km_v36_cache",1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains("kv"))r.result.createObjectStore("kv");};r.onsuccess=()=>res(r.result);r.onerror=()=>res(null);}catch{res(null);} }));
+const openDB = () => dbP || (dbP = new Promise((res)=>{ try{const r=indexedDB.open("imperial12km_v37_cache",1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains("kv"))r.result.createObjectStore("kv");};r.onsuccess=()=>res(r.result);r.onerror=()=>res(null);}catch{res(null);} }));
 const idbGet = async (k) => { const db=await openDB(); if(!db)return null; return new Promise((res)=>{try{const q=db.transaction("kv","readonly").objectStore("kv").get(k);q.onsuccess=()=>res(q.result??null);q.onerror=()=>res(null);}catch{res(null);}}); };
 const idbSet = async (k, v) => { const db=await openDB(); if(!db)return; try{db.transaction("kv","readwrite").objectStore("kv").put(v,k);}catch{} };
 
@@ -563,15 +579,22 @@ const followBar=$("follow-bar"), followLabel=$("follow-label");
 const setSt = (el, txt, cls) => { el.textContent = txt; el.className = cls || "m-dim"; };
 const setProg = (p) => { elProg.style.width = Math.max(0, Math.min(100, p)) + "%"; };
 
-const isTouch = ("ontouchstart" in window) || navigator.maxTouchPoints > 0 || window.innerWidth <= 900;
-if (isTouch) { document.body.classList.add("show-pads"); $("btn-pad").classList.add("active"); }
+if (IS_MOBILE) {
+  document.body.classList.add("show-pads", "no-fx");
+  $("btn-pad").classList.add("active");
+  $("btn-fx").classList.remove("active");
+  $("btn-fx").textContent = "FX OFF";
+  $("tl-sub").textContent = "MOBILE SAFE MODE (OOM GUARD ON) // SKYTREE 634M · LHT TRAFFIC";
+} else if (("ontouchstart" in window) || navigator.maxTouchPoints > 0 || window.innerWidth <= 900) {
+  document.body.classList.add("show-pads"); $("btn-pad").classList.add("active");
+}
 
 function updateGrain() {
   const img = gctx.createImageData(256, 256), d = img.data;
   for (let i=0; i<d.length; i+=4) { const v=(Math.random()*255)|0; d[i]=d[i+1]=d[i+2]=v; d[i+3]=255; }
   gctx.putImageData(img, 0, 0);
 }
-updateGrain();
+if (!IS_MOBILE) updateGrain();
 
 function clearFollow() {
   state.followHeroTrain = false; state.followTrainIdx = -1;
@@ -659,9 +682,9 @@ updateClock(); setInterval(updateClock, 250);
 // =========================================================
 // Three.js Scene + Night Sky Gradient Dome
 // =========================================================
-badge.textContent = "THREE.JS r0.160 // IMPERIAL R=12KM (V3.6 LHT + SKYTREE)";
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+badge.textContent = IS_MOBILE ? "THREE.JS r0.160 // V3.7 MOBILE SAFE" : "THREE.JS r0.160 // V3.7 IMPERIAL + LOCAL CROWD";
+const renderer = new THREE.WebGLRenderer({ antialias: !IS_MOBILE, powerPreference: IS_MOBILE ? "default" : "high-performance" });
+renderer.setPixelRatio(IS_MOBILE ? 1 : Math.min(window.devicePixelRatio || 1, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setClearColor(FOG_COLOR_HEX, 1);
 stage.innerHTML = ""; stage.appendChild(renderer.domElement);
@@ -669,6 +692,11 @@ stage.innerHTML = ""; stage.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 scene.fog = new THREE.FogExp2(FOG_COLOR_HEX, FOG_DENSITY);
 const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.08, 8000);
+
+// Float テクスチャ線形補間サポート判定（古いiOS対策）
+const hasFloatLinear = renderer.capabilities.isWebGL2
+  ? Boolean(renderer.extensions.get("OES_texture_float_linear"))
+  : Boolean(renderer.extensions.get("OES_texture_float_linear"));
 
 const uShared = {
   uTime:{value:0}, uExag:{value:EXAG_LEVELS[state.exagIdx]*SCALE},
@@ -739,54 +767,30 @@ function buildTokyoSkytree() {
   const wireMat = new THREE.LineBasicMaterial({ color: 0xa5f3fc, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false });
   const bodyMat = new THREE.MeshBasicMaterial({ color: 0x0ea5e9, transparent: true, opacity: 0.12, depthWrite: false });
 
-  // 0m → 350m 下部三角錐〜円柱遷移 (底辺半径 ~3.6u=36m → 350m 半径 ~1.35u=13.5m)
-  const lower = new THREE.CylinderGeometry(1.35, 3.6, 35.0, 6, 12, true);
-  lower.translate(0, 17.5, 0);
+  const lower = new THREE.CylinderGeometry(1.35, 3.6, 35.0, 6, 12, true); lower.translate(0, 17.5, 0);
   tower.add(new THREE.Mesh(lower, bodyMat));
   tower.add(new THREE.LineSegments(new THREE.WireframeGeometry(lower), wireMat));
 
-  // 350m → 450m 上部円柱
-  const upper = new THREE.CylinderGeometry(1.05, 1.32, 10.0, 12, 4, true);
-  upper.translate(0, 40.0, 0);
+  const upper = new THREE.CylinderGeometry(1.05, 1.32, 10.0, 12, 4, true); upper.translate(0, 40.0, 0);
   tower.add(new THREE.Mesh(upper, bodyMat));
   tower.add(new THREE.LineSegments(new THREE.WireframeGeometry(upper), wireMat));
 
-  // 450m → 634m ゲイン塔（アンテナ）
-  const spire = new THREE.CylinderGeometry(0.14, 0.78, 18.4, 8, 5, true);
-  spire.translate(0, 54.2, 0);
+  const spire = new THREE.CylinderGeometry(0.14, 0.78, 18.4, 8, 5, true); spire.translate(0, 54.2, 0);
   tower.add(new THREE.LineSegments(new THREE.WireframeGeometry(spire), new THREE.LineBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.9 })));
 
-  // 天望デッキ (350m) 発光リング（雅/粋イメージのシアン〜白）
-  const deckGeo = new THREE.TorusGeometry(2.05, 0.24, 8, 28);
-  deckGeo.rotateX(Math.PI / 2);
+  const deckGeo = new THREE.TorusGeometry(2.05, 0.24, 8, 28); deckGeo.rotateX(Math.PI / 2);
   const deck = new THREE.Mesh(deckGeo, new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.95 }));
-  deck.position.y = 35.0;
-  tower.add(deck);
+  deck.position.y = 35.0; tower.add(deck);
 
-  // 天望回廊 (450m) 発光リング
-  const gallGeo = new THREE.TorusGeometry(1.55, 0.16, 8, 24);
-  gallGeo.rotateX(Math.PI / 2);
+  const gallGeo = new THREE.TorusGeometry(1.55, 0.16, 8, 24); gallGeo.rotateX(Math.PI / 2);
   const gall = new THREE.Mesh(gallGeo, new THREE.MeshBasicMaterial({ color: 0xc084fc, transparent: true, opacity: 0.92 }));
-  gall.position.y = 45.0;
-  tower.add(gall);
+  gall.position.y = 45.0; tower.add(gall);
 
-  // ベース足元の控えめなリング
-  const footRing = new THREE.Mesh(
-    new THREE.RingGeometry(3.8, 4.4, 32).rotateX(-Math.PI / 2),
-    new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.5, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
-  );
-  footRing.position.y = 0.25;
-  tower.add(footRing);
+  const footRing = new THREE.Mesh(new THREE.RingGeometry(3.8, 4.4, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.5, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
+  footRing.position.y = 0.25; tower.add(footRing);
 
-  // 頂上 (634m) 航空障害灯（点滅ビーコン）
-  const beaconMat = new THREE.SpriteMaterial({
-    map: glowDotTex, color: 0xff3b5c, transparent: true, opacity: 0.95,
-    blending: THREE.AdditiveBlending, depthWrite: false
-  });
-  const beacon = new THREE.Sprite(beaconMat);
-  beacon.position.y = 63.6;
-  beacon.scale.set(7.5, 7.5, 1);
-  tower.add(beacon);
+  const beacon = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowDotTex, color: 0xff3b5c, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }));
+  beacon.position.y = 63.6; beacon.scale.set(7.5, 7.5, 1); tower.add(beacon);
   state.skytreeBeacon = beacon;
 
   gLandmarks.add(tower);
@@ -794,30 +798,17 @@ function buildTokyoSkytree() {
 buildTokyoSkytree();
 
 // =========================================================
-// ANTI-FLICKER LEFT-HAND CONTINUOUS TRAFFIC (3× DEFAULT + SLIDER)
+// ANTI-FLICKER LEFT-HAND CONTINUOUS TRAFFIC
 // =========================================================
-const TRAFFIC_TRAIL_SEGS = 8;
-
 function sampleRoadPoly(rd, dist, out) {
-  const d = Math.max(0, Math.min(rd.total, dist));
-  const cum = rd.cum;
+  const d = Math.max(0, Math.min(rd.total, dist)), cum = rd.cum;
   let lo = 0, hi = cum.length - 1;
-  while (hi - lo > 1) {
-    const mid = (lo + hi) >> 1;
-    if (cum[mid] <= d) lo = mid; else hi = mid;
-  }
-  const segLen = cum[hi] - cum[lo];
-  const t = segLen > 1e-5 ? (d - cum[lo]) / segLen : 0;
+  while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (cum[mid] <= d) lo = mid; else hi = mid; }
+  const segLen = cum[hi] - cum[lo], t = segLen > 1e-5 ? (d - cum[lo]) / segLen : 0;
   const i0 = lo * 3, i1 = hi * 3, p = rd.pts;
-  const x = p[i0] + (p[i1] - p[i0]) * t;
-  const y = p[i0 + 1] + (p[i1 + 1] - p[i0 + 1]) * t;
-  const z = p[i0 + 2] + (p[i1 + 2] - p[i0 + 2]) * t;
-  const dx = p[i1] - p[i0], dz = p[i1 + 2] - p[i0 + 2];
-  const l = Math.hypot(dx, dz) || 1;
-  out.x = x; out.y = y; out.z = z;
-  out.fx = dx / l; out.fz = dz / l;
-  // (nx, nz) = RIGHT side when dir=+1 → 日本の左側通行は -dir * (nx, nz)
-  out.nx = -dz / l; out.nz = dx / l;
+  const dx = p[i1] - p[i0], dz = p[i1 + 2] - p[i0 + 2], l = Math.hypot(dx, dz) || 1;
+  out.x = p[i0] + dx * t; out.y = p[i0+1] + (p[i1+1] - p[i0+1]) * t; out.z = p[i0+2] + dz * t;
+  out.fx = dx / l; out.fz = dz / l; out.nx = -dz / l; out.nz = dx / l;
   return out;
 }
 
@@ -826,7 +817,6 @@ function buildTrafficSystem(roadWays) {
   state.trafficEntries = []; state.trafficRoads = [];
   state.carBodyInst = null; state.busBodyInst = null;
   state.trafficTrailGeo = null; state.trafficHeadGeo = null; state.trafficHeadPts = null;
-  state.trafficCarCount = 0; state.trafficBusCount = 0;
   if (!roadWays || !roadWays.length) { setSt(elStCar, "0 (NO ROADS)", "m-dim"); return; }
 
   const roads = [];
@@ -838,8 +828,7 @@ function buildTrafficSystem(roadWays) {
       const y = sampleY(w[j][0], w[j][1]) + 0.16;
       if (pts.length >= 3) {
         const seg = Math.hypot(xz.x - pts[pts.length-3], y - pts[pts.length-2], xz.z - pts[pts.length-1]);
-        if (seg < 0.25) continue;
-        total += seg; cum.push(total);
+        if (seg < 0.25) continue; total += seg; cum.push(total);
       }
       pts.push(xz.x, y, xz.z);
     }
@@ -851,27 +840,13 @@ function buildTrafficSystem(roadWays) {
   roads.sort((a, b) => b.score - a.score);
   state.trafficRoads = roads;
 
-  // 標準で前版の約3倍に増量できるよう 6,000 台プールを確保
-  const MAX_VEH = 6000;
-  const cars = [], buses = [];
-  const farPoolCount = Math.min(roads.length, 900);
-
-  for (let i = 0; i < MAX_VEH; i++) {
-    const rank = i / MAX_VEH;
-    const rd = rank < 0.42
-      ? roads[i % farPoolCount]
-      : roads[Math.floor((i * 1.6180339887) % roads.length)];
-    const isBus = (i % 10 === 0);
-    const dir = (i % 2 === 0) ? 1 : -1;
+  const cars = [], buses = [], farPoolCount = Math.min(roads.length, 900);
+  for (let i = 0; i < MAX_VEH_POOL; i++) {
+    const rank = i / MAX_VEH_POOL;
+    const rd = rank < 0.42 ? roads[i % farPoolCount] : roads[Math.floor((i * 1.6180339887) % roads.length)];
+    const isBus = (i % 10 === 0), dir = (i % 2 === 0) ? 1 : -1;
     const speedKmh = isBus ? (20 + (i % 10)) : (34 + (i % 28));
-    // ★ 日本の左側通行: laneOff = -dir * 0.25
-    const rec = {
-      rd, isBus, dir, rank,
-      laneOff: -dir * 0.25,
-      phase: ((i * 0.38196601) % 1),
-      speed: (speedKmh / 36) / rd.total,
-      idx: isBus ? buses.length : cars.length
-    };
+    const rec = { rd, isBus, dir, rank, laneOff: -dir * 0.25, phase: ((i * 0.38196601) % 1), speed: (speedKmh / 36) / rd.total, idx: isBus ? buses.length : cars.length };
     state.trafficEntries.push(rec);
     if (isBus) buses.push(rec); else cars.push(rec);
   }
@@ -905,133 +880,77 @@ const _sP0   = { x:0,y:0,z:0,fx:1,fz:0,nx:0,nz:1 };
 const _sP1   = { x:0,y:0,z:0,fx:1,fz:0,nx:0,nz:1 };
 
 function updateTraffic(t) {
-  const n = state.trafficEntries.length;
-  if (!n || !state.trafficTrailGeo) return;
-
+  const n = state.trafficEntries.length; if (!n || !state.trafficTrailGeo) return;
   const sAct = ACTOR_SCALES[state.actorScaleIdx];
-  const bodyAlpha = smoothstep(135, 55, state.r);
-  const showBodies = bodyAlpha > 0.025;
+  const bodyAlpha = smoothstep(135, 55, state.r), showBodies = bodyAlpha > 0.025;
   if (state.carBodyMat) state.carBodyMat.opacity = bodyAlpha * 0.76;
   if (state.busBodyMat) state.busBodyMat.opacity = bodyAlpha * 0.84;
   if (state.carBodyInst) state.carBodyInst.visible = showBodies;
   if (state.busBodyInst) state.busBodyInst.visible = showBodies;
 
-  // 標準(1.0×)で v35 の約3倍（遠景でも ~2,200台、近景で全6,000台へ自然増加）
   const zoomInFactor = 1.0 - smoothstep(105, 440, state.r);
   const baseQuota = 0.37 + 0.63 * zoomInFactor;
   const activeQuota = Math.max(0.0, Math.min(1.0, baseQuota * state.trafficMul));
   const farFactor = smoothstep(55, 650, state.r);
-  const trailMul = TRAIL_LEVELS[state.trailIdx];
-  const focusR = Math.max(210, state.r * 2.5);
+  const trailMul = TRAIL_LEVELS[state.trailIdx], focusR = Math.max(210, state.r * 2.5);
+  if (state.trafficHeadPts) { state.trafficHeadPts.material.opacity = 0.88 * (1.0 - farFactor * 0.72); state.trafficHeadPts.visible = farFactor < 0.92 && state.trafficMul > 0.01; }
 
-  if (state.trafficHeadPts) {
-    state.trafficHeadPts.material.opacity = 0.88 * (1.0 - farFactor * 0.72);
-    state.trafficHeadPts.visible = farFactor < 0.92 && state.trafficMul > 0.01;
-  }
-
-  const tp = state.trafficTrailGeo.attributes.position.array;
-  const tc = state.trafficTrailGeo.attributes.color.array;
-  const hp = state.trafficHeadGeo.attributes.position.array;
-  const hc = state.trafficHeadGeo.attributes.color.array;
-
-  let vi = 0, hi = 0, visCount = 0;
-  const zVerts = 4 * TRAFFIC_TRAIL_SEGS * 2;
+  const tp = state.trafficTrailGeo.attributes.position.array, tc = state.trafficTrailGeo.attributes.color.array;
+  const hp = state.trafficHeadGeo.attributes.position.array, hc = state.trafficHeadGeo.attributes.color.array;
+  let vi = 0, hi = 0, visCount = 0; const zVerts = 4 * TRAFFIC_TRAIL_SEGS * 2;
   for (let i = 0; i < n; i++) {
     const v = state.trafficEntries[i], rd = v.rd;
     const rankAlpha = activeQuota <= 0.001 ? 0 : (1.0 - smoothstep(activeQuota - 0.14, activeQuota + 0.04, v.rank));
-    if (rankAlpha <= 0.008) {
-      for (let z = 0; z < zVerts; z++) { tc[vi*3]=tc[vi*3+1]=tc[vi*3+2]=0; vi++; }
-      hc[hi*3]=hc[hi*3+1]=hc[hi*3+2]=0; hi++; hc[hi*3]=hc[hi*3+1]=hc[hi*3+2]=0; hi++;
-      if (showBodies) { _ts.set(0,0,0); _tm.compose(_tp.set(0,-999,0), _tq.identity(), _ts); if (v.isBus && state.busBodyInst) state.busBodyInst.setMatrixAt(v.idx, _tm); else if (!v.isBus && state.carBodyInst) state.carBodyInst.setMatrixAt(v.idx, _tm); }
-      continue;
-    }
-
+    if (rankAlpha <= 0.008) { for (let z=0;z<zVerts;z++){tc[vi*3]=tc[vi*3+1]=tc[vi*3+2]=0;vi++;} hc[hi*3]=hc[hi*3+1]=hc[hi*3+2]=0;hi++;hc[hi*3]=hc[hi*3+1]=hc[hi*3+2]=0;hi++; if(showBodies){_ts.set(0,0,0);_tm.compose(_tp.set(0,-999,0),_tq.identity(),_ts);if(v.isBus&&state.busBodyInst)state.busBodyInst.setMatrixAt(v.idx,_tm);else if(!v.isBus&&state.carBodyInst)state.carBodyInst.setMatrixAt(v.idx,_tm);} continue; }
     let distAlpha = 1.0;
     if (zoomInFactor > 0.25 && v.rank > 0.38) {
-      const dc = Math.hypot(rd.cx - state.tx, rd.cz - state.tz);
-      distAlpha = 1.0 - smoothstep(focusR * 0.72, focusR * 1.15, dc);
-      if (distAlpha <= 0.01) {
-        for (let z = 0; z < zVerts; z++) { tc[vi*3]=tc[vi*3+1]=tc[vi*3+2]=0; vi++; }
-        hc[hi*3]=hc[hi*3+1]=hc[hi*3+2]=0; hi++; hc[hi*3]=hc[hi*3+1]=hc[hi*3+2]=0; hi++;
-        if (showBodies) { _ts.set(0,0,0); _tm.compose(_tp.set(0,-999,0), _tq.identity(), _ts); if (v.isBus && state.busBodyInst) state.busBodyInst.setMatrixAt(v.idx, _tm); else if (!v.isBus && state.carBodyInst) state.carBodyInst.setMatrixAt(v.idx, _tm); }
-        continue;
-      }
+      distAlpha = 1.0 - smoothstep(focusR * 0.72, focusR * 1.15, Math.hypot(rd.cx - state.tx, rd.cz - state.tz));
+      if (distAlpha <= 0.01) { for (let z=0;z<zVerts;z++){tc[vi*3]=tc[vi*3+1]=tc[vi*3+2]=0;vi++;} hc[hi*3]=hc[hi*3+1]=hc[hi*3+2]=0;hi++;hc[hi*3]=hc[hi*3+1]=hc[hi*3+2]=0;hi++; if(showBodies){_ts.set(0,0,0);_tm.compose(_tp.set(0,-999,0),_tq.identity(),_ts);if(v.isBus&&state.busBodyInst)state.busBodyInst.setMatrixAt(v.idx,_tm);else if(!v.isBus&&state.carBodyInst)state.carBodyInst.setMatrixAt(v.idx,_tm);} continue; }
     }
-
-    const raw = (v.phase + t * v.speed) % 1;
-    const edgeFade = smoothstep(0.0, 0.14, raw) * smoothstep(1.0, 0.86, raw);
+    const raw = (v.phase + t * v.speed) % 1, edgeFade = smoothstep(0.0, 0.14, raw) * smoothstep(1.0, 0.86, raw);
     const masterA = rankAlpha * distAlpha * edgeFade;
-    if (masterA <= 0.01) {
-      for (let z = 0; z < zVerts; z++) { tc[vi*3]=tc[vi*3+1]=tc[vi*3+2]=0; vi++; }
-      hc[hi*3]=hc[hi*3+1]=hc[hi*3+2]=0; hi++; hc[hi*3]=hc[hi*3+1]=hc[hi*3+2]=0; hi++;
-      if (showBodies) { _ts.set(0,0,0); _tm.compose(_tp.set(0,-999,0), _tq.identity(), _ts); if (v.isBus && state.busBodyInst) state.busBodyInst.setMatrixAt(v.idx, _tm); else if (!v.isBus && state.carBodyInst) state.carBodyInst.setMatrixAt(v.idx, _tm); }
-      continue;
-    }
+    if (masterA <= 0.01) { for (let z=0;z<zVerts;z++){tc[vi*3]=tc[vi*3+1]=tc[vi*3+2]=0;vi++;} hc[hi*3]=hc[hi*3+1]=hc[hi*3+2]=0;hi++;hc[hi*3]=hc[hi*3+1]=hc[hi*3+2]=0;hi++; if(showBodies){_ts.set(0,0,0);_tm.compose(_tp.set(0,-999,0),_tq.identity(),_ts);if(v.isBus&&state.busBodyInst)state.busBodyInst.setMatrixAt(v.idx,_tm);else if(!v.isBus&&state.carBodyInst)state.carBodyInst.setMatrixAt(v.idx,_tm);} continue; }
 
     visCount++;
     const headDist = (v.dir > 0 ? raw : (1 - raw)) * rd.total;
     sampleRoadPoly(rd, headDist, _sHead);
     const fx = _sHead.fx * v.dir, fz = _sHead.fz * v.dir;
-    const px = _sHead.x + _sHead.nx * v.laneOff;
-    const py = _sHead.y;
-    const pz = _sHead.z + _sHead.nz * v.laneOff;
-
+    const px = _sHead.x + _sHead.nx * v.laneOff, py = _sHead.y, pz = _sHead.z + _sHead.nz * v.laneOff;
     if (showBodies) {
-      _tq.setFromAxisAngle(_ty, Math.atan2(fx, fz));
-      _tp.set(px, py, pz);
-      _ts.setScalar(sAct * (0.45 + 0.55 * masterA));
-      _tm.compose(_tp, _tq, _ts);
-      if (v.isBus && state.busBodyInst) state.busBodyInst.setMatrixAt(v.idx, _tm);
-      else if (!v.isBus && state.carBodyInst) state.carBodyInst.setMatrixAt(v.idx, _tm);
+      _tq.setFromAxisAngle(_ty, Math.atan2(fx, fz)); _tp.set(px, py, pz); _ts.setScalar(sAct * (0.45 + 0.55 * masterA)); _tm.compose(_tp, _tq, _ts);
+      if (v.isBus && state.busBodyInst) state.busBodyInst.setMatrixAt(v.idx, _tm); else if (!v.isBus && state.carBodyInst) state.carBodyInst.setMatrixAt(v.idx, _tm);
     }
-
-    const halfL = (v.isBus ? 0.525 : 0.230) * sAct;
-    const halfW = (v.isBus ? 0.095 : 0.068) * sAct;
-    const ly = py + (v.isBus ? 0.14 : 0.11) * sAct;
-    const bright = (0.76 + farFactor * 0.42) * masterA;
-    const tailLen = (1.5 + farFactor * 7.8) * trailMul * (v.isBus ? 1.15 : 1.0);
-    const headLen = (0.7 + farFactor * 3.0) * trailMul;
-
-    hp[hi*3]=px+fx*halfL; hp[hi*3+1]=ly; hp[hi*3+2]=pz+fz*halfL;
-    hc[hi*3]=Math.min(1,bright); hc[hi*3+1]=Math.min(1,0.94*bright); hc[hi*3+2]=Math.min(1,0.78*bright); hi++;
-    hp[hi*3]=px-fx*halfL; hp[hi*3+1]=ly; hp[hi*3+2]=pz-fz*halfL;
-    hc[hi*3]=Math.min(1,bright); hc[hi*3+1]=Math.min(1,0.18*bright); hc[hi*3+2]=Math.min(1,0.28*bright); hi++;
-
-    for (let side = -1; side <= 1; side += 2) {
+    const halfL = (v.isBus ? 0.525 : 0.230) * sAct, halfW = (v.isBus ? 0.095 : 0.068) * sAct;
+    const ly = py + (v.isBus ? 0.14 : 0.11) * sAct, bright = (0.76 + farFactor * 0.42) * masterA;
+    const tailLen = (1.5 + farFactor * 7.8) * trailMul * (v.isBus ? 1.15 : 1.0), headLen = (0.7 + farFactor * 3.0) * trailMul;
+    hp[hi*3]=px+fx*halfL;hp[hi*3+1]=ly;hp[hi*3+2]=pz+fz*halfL;hc[hi*3]=Math.min(1,bright);hc[hi*3+1]=Math.min(1,0.94*bright);hc[hi*3+2]=Math.min(1,0.78*bright);hi++;
+    hp[hi*3]=px-fx*halfL;hp[hi*3+1]=ly;hp[hi*3+2]=pz-fz*halfL;hc[hi*3]=Math.min(1,bright);hc[hi*3+1]=Math.min(1,0.18*bright);hc[hi*3+2]=Math.min(1,0.28*bright);hi++;
+    for (let side=-1; side<=1; side+=2) {
       const latOff = v.laneOff + side * halfW;
-      for (let s = 0; s < TRAFFIC_TRAIL_SEGS; s++) {
-        const t0 = s / TRAFFIC_TRAIL_SEGS, t1 = (s + 1) / TRAFFIC_TRAIL_SEGS;
-        sampleRoadPoly(rd, headDist - v.dir * (halfL + t0 * tailLen), _sP0);
-        sampleRoadPoly(rd, headDist - v.dir * (halfL + t1 * tailLen), _sP1);
-        const a0 = Math.pow(1 - t0, 2.15) * bright, a1 = Math.pow(1 - t1, 2.15) * bright;
-        tp[vi*3]=_sP0.x+_sP0.nx*latOff; tp[vi*3+1]=_sP0.y+0.11*sAct; tp[vi*3+2]=_sP0.z+_sP0.nz*latOff;
-        tc[vi*3]=Math.min(1,a0); tc[vi*3+1]=Math.min(1,0.12*a0); tc[vi*3+2]=Math.min(1,0.23*a0); vi++;
-        tp[vi*3]=_sP1.x+_sP1.nx*latOff; tp[vi*3+1]=_sP1.y+0.11*sAct; tp[vi*3+2]=_sP1.z+_sP1.nz*latOff;
-        tc[vi*3]=Math.min(1,a1); tc[vi*3+1]=Math.min(1,0.12*a1); tc[vi*3+2]=Math.min(1,0.23*a1); vi++;
+      for (let s=0; s<TRAFFIC_TRAIL_SEGS; s++) {
+        const t0=s/TRAFFIC_TRAIL_SEGS, t1=(s+1)/TRAFFIC_TRAIL_SEGS;
+        sampleRoadPoly(rd, headDist - v.dir*(halfL+t0*tailLen), _sP0); sampleRoadPoly(rd, headDist - v.dir*(halfL+t1*tailLen), _sP1);
+        const a0=Math.pow(1-t0,2.15)*bright, a1=Math.pow(1-t1,2.15)*bright;
+        tp[vi*3]=_sP0.x+_sP0.nx*latOff;tp[vi*3+1]=_sP0.y+0.11*sAct;tp[vi*3+2]=_sP0.z+_sP0.nz*latOff;tc[vi*3]=Math.min(1,a0);tc[vi*3+1]=Math.min(1,0.12*a0);tc[vi*3+2]=Math.min(1,0.23*a0);vi++;
+        tp[vi*3]=_sP1.x+_sP1.nx*latOff;tp[vi*3+1]=_sP1.y+0.11*sAct;tp[vi*3+2]=_sP1.z+_sP1.nz*latOff;tc[vi*3]=Math.min(1,a1);tc[vi*3+1]=Math.min(1,0.12*a1);tc[vi*3+2]=Math.min(1,0.23*a1);vi++;
       }
     }
-    for (let side = -1; side <= 1; side += 2) {
+    for (let side=-1; side<=1; side+=2) {
       const latOff = v.laneOff + side * halfW;
-      for (let s = 0; s < TRAFFIC_TRAIL_SEGS; s++) {
-        const t0 = s / TRAFFIC_TRAIL_SEGS, t1 = (s + 1) / TRAFFIC_TRAIL_SEGS;
-        sampleRoadPoly(rd, headDist + v.dir * (halfL + t0 * headLen), _sP0);
-        sampleRoadPoly(rd, headDist + v.dir * (halfL + t1 * headLen), _sP1);
-        const a0 = Math.pow(1 - t0, 1.95) * bright * 0.78, a1 = Math.pow(1 - t1, 1.95) * bright * 0.78;
-        tp[vi*3]=_sP0.x+_sP0.nx*latOff; tp[vi*3+1]=_sP0.y+0.11*sAct; tp[vi*3+2]=_sP0.z+_sP0.nz*latOff;
-        tc[vi*3]=Math.min(1,a0); tc[vi*3+1]=Math.min(1,0.93*a0); tc[vi*3+2]=Math.min(1,0.74*a0); vi++;
-        tp[vi*3]=_sP1.x+_sP1.nx*latOff; tp[vi*3+1]=_sP1.y+0.11*sAct; tp[vi*3+2]=_sP1.z+_sP1.nz*latOff;
-        tc[vi*3]=Math.min(1,a1); tc[vi*3+1]=Math.min(1,0.93*a1); tc[vi*3+2]=Math.min(1,0.74*a1); vi++;
+      for (let s=0; s<TRAFFIC_TRAIL_SEGS; s++) {
+        const t0=s/TRAFFIC_TRAIL_SEGS, t1=(s+1)/TRAFFIC_TRAIL_SEGS;
+        sampleRoadPoly(rd, headDist + v.dir*(halfL+t0*headLen), _sP0); sampleRoadPoly(rd, headDist + v.dir*(halfL+t1*headLen), _sP1);
+        const a0=Math.pow(1-t0,1.95)*bright*0.78, a1=Math.pow(1-t1,1.95)*bright*0.78;
+        tp[vi*3]=_sP0.x+_sP0.nx*latOff;tp[vi*3+1]=_sP0.y+0.11*sAct;tp[vi*3+2]=_sP0.z+_sP0.nz*latOff;tc[vi*3]=Math.min(1,a0);tc[vi*3+1]=Math.min(1,0.93*a0);tc[vi*3+2]=Math.min(1,0.74*a0);vi++;
+        tp[vi*3]=_sP1.x+_sP1.nx*latOff;tp[vi*3+1]=_sP1.y+0.11*sAct;tp[vi*3+2]=_sP1.z+_sP1.nz*latOff;tc[vi*3]=Math.min(1,a1);tc[vi*3+1]=Math.min(1,0.93*a1);tc[vi*3+2]=Math.min(1,0.74*a1);vi++;
       }
     }
   }
-
   state.trafficVisibleNow = visCount;
   if (showBodies && state.carBodyInst) state.carBodyInst.instanceMatrix.needsUpdate = true;
   if (showBodies && state.busBodyInst) state.busBodyInst.instanceMatrix.needsUpdate = true;
-  state.trafficTrailGeo.attributes.position.needsUpdate = true;
-  state.trafficTrailGeo.attributes.color.needsUpdate = true;
-  state.trafficHeadGeo.attributes.position.needsUpdate = true;
-  state.trafficHeadGeo.attributes.color.needsUpdate = true;
+  state.trafficTrailGeo.attributes.position.needsUpdate = true; state.trafficTrailGeo.attributes.color.needsUpdate = true;
+  state.trafficHeadGeo.attributes.position.needsUpdate = true; state.trafficHeadGeo.attributes.color.needsUpdate = true;
 }
 
 // =========================================================
@@ -1040,54 +959,33 @@ function updateTraffic(t) {
 function normalizeRailJson(raw) {
   if (Array.isArray(raw.lines) && raw.lines.some(l => Array.isArray(l.tracks))) return raw;
   const lineMap = new Map();
-  (raw.lines || []).forEach((ln) => {
-    lineMap.set(String(ln.id), { id: ln.id, name: ln.name || `line_${ln.id}`, ref: ln.ref || "", operator: normOp(ln.op || ln.operator), route_type: ln.route || ln.route_type || "", colour: ln.colour || ln.color || null, tracks: [], stations: [] });
-  });
-  (raw.tracks || []).forEach((tr) => {
-    const ln = lineMap.get(String(tr.lid)); if (!ln) return;
-    const flat = tr.pts || [], pts = [];
-    for (let i = 0; i < flat.length - 1; i += 2) { const x = flat[i], z = flat[i+1]; if (Math.hypot(x*SCALE, z*SCALE) > MAX_CLIP_U) continue; pts.push([x, z]); }
-    if (pts.length >= 2) ln.tracks.push({ ug: tr.ug === 1 ? 1 : 0, pts });
-  });
-  (raw.stations || []).forEach((st) => {
-    const ln = lineMap.get(String(st.lid)); if (!ln) return;
-    const sx = Array.isArray(st.xz) ? st.xz[0] : st.x, sz = Array.isArray(st.xz) ? st.xz[1] : st.z;
-    if (typeof sx !== "number" || typeof sz !== "number") return;
-    ln.stations.push({ name: st.name || "", xz: [sx, sz], depth_m: (st.depth_m !== null && st.depth_m !== undefined && Number.isFinite(Number(st.depth_m))) ? Number(st.depth_m) : null, depth_ref: st.depth_ref || null, depth_tier: st.depth_tier || null, line: st.line || ln.name, op: normOp(st.op || ln.operator) });
-  });
-  return { origin: raw.meta || {}, lines: Array.from(lineMap.values()).filter(l => l.tracks.length > 0), depth_stations: (raw.stations || []).filter(s => s && s.depth_m !== null && s.depth_m !== undefined && Number(s.depth_m) > 0) };
+  (raw.lines || []).forEach((ln) => { lineMap.set(String(ln.id), { id: ln.id, name: ln.name || `line_${ln.id}`, ref: ln.ref || "", operator: normOp(ln.op || ln.operator), route_type: ln.route || ln.route_type || "", colour: ln.colour || ln.color || null, tracks: [], stations: [] }); });
+  (raw.tracks || []).forEach((tr) => { const ln = lineMap.get(String(tr.lid)); if (!ln) return; const flat = tr.pts || [], pts = []; for (let i=0; i<flat.length-1; i+=2) { const x=flat[i], z=flat[i+1]; if (Math.hypot(x*SCALE, z*SCALE)>MAX_CLIP_U) continue; pts.push([x, z]); } if (pts.length>=2) ln.tracks.push({ ug: tr.ug===1?1:0, pts }); });
+  (raw.stations || []).forEach((st) => { const ln = lineMap.get(String(st.lid)); if (!ln) return; const sx = Array.isArray(st.xz)?st.xz[0]:st.x, sz = Array.isArray(st.xz)?st.xz[1]:st.z; if (typeof sx!=="number"||typeof sz!=="number") return; ln.stations.push({ name:st.name||"", xz:[sx,sz], depth_m:(st.depth_m!==null&&st.depth_m!==undefined&&Number.isFinite(Number(st.depth_m)))?Number(st.depth_m):null, depth_ref:st.depth_ref||null, depth_tier:st.depth_tier||null, line:st.line||ln.name, op:normOp(st.op||ln.operator) }); });
+  return { origin: raw.meta||{}, lines: Array.from(lineMap.values()).filter(l => l.tracks.length>0), depth_stations: (raw.stations||[]).filter(s => s && s.depth_m!==null && s.depth_m!==undefined && Number(s.depth_m)>0) };
 }
 
 function chainTrackSegments(tracks, maxGap = 3.6, maxChains = 2) {
   if (!tracks || !tracks.length) return [];
-  const limited = tracks.length > 120 ? tracks.slice(0, 120) : tracks;
-  const used = new Uint8Array(limited.length);
+  const limited = tracks.length > 120 ? tracks.slice(0, 120) : tracks, used = new Uint8Array(limited.length);
   const segs = limited.filter(t => t.pts && t.pts.length >= 2).map(t => ({ ug: t.ug === 1, pts: t.pts.map(p => [p[0]*SCALE, p[1]*SCALE]) }));
   const chains = [], dist2 = (a, b) => (a[0]-b[0])*(a[0]-b[0]) + (a[1]-b[1])*(a[1]-b[1]), gap2 = maxGap * maxGap;
-  for (let start = 0; start < segs.length; start++) {
+  for (let start=0; start<segs.length; start++) {
     if (used[start]) continue; used[start] = 1;
     const isUg = segs[start].ug; let chain = segs[start].pts.slice();
-    for (let step = 0; step < 180; step++) {
+    for (let step=0; step<180; step++) {
       const tail = chain[chain.length-1]; let bestIdx=-1, bestRev=false, bestD=gap2;
-      for (let j = 0; j < segs.length; j++) {
-        if (used[j] || segs[j].ug !== isUg) continue; const p = segs[j].pts;
-        const d0 = dist2(tail, p[0]); if (d0 < bestD) { bestD = d0; bestIdx = j; bestRev = false; }
-        const d1 = dist2(tail, p[p.length-1]); if (d1 < bestD) { bestD = d1; bestIdx = j; bestRev = true; }
-      }
+      for (let j=0; j<segs.length; j++) { if (used[j] || segs[j].ug !== isUg) continue; const p = segs[j].pts; const d0=dist2(tail,p[0]); if(d0<bestD){bestD=d0;bestIdx=j;bestRev=false;} const d1=dist2(tail,p[p.length-1]); if(d1<bestD){bestD=d1;bestIdx=j;bestRev=true;} }
       if (bestIdx === -1) break; used[bestIdx] = 1;
       const add = bestRev ? segs[bestIdx].pts.slice().reverse() : segs[bestIdx].pts;
-      for (let k = 1; k < add.length; k++) chain.push(add[k]);
+      for (let k=1; k<add.length; k++) chain.push(add[k]);
     }
-    if (chain.length >= 3) {
-      let totalLen = 0; for (let k = 0; k < chain.length-1; k++) totalLen += Math.hypot(chain[k+1][0]-chain[k][0], chain[k+1][1]-chain[k][1]);
-      if (totalLen >= 16) chains.push({ pts: chain, ug: isUg, len: totalLen });
-    }
+    if (chain.length >= 3) { let totalLen=0; for(let k=0;k<chain.length-1;k++)totalLen+=Math.hypot(chain[k+1][0]-chain[k][0],chain[k+1][1]-chain[k][1]); if(totalLen>=16)chains.push({pts:chain,ug:isUg,len:totalLen}); }
   }
-  chains.sort((a, b) => b.len - a.len);
-  return chains.slice(0, maxChains);
+  chains.sort((a, b) => b.len - a.len); return chains.slice(0, maxChains);
 }
 
-const CARS_PER_TRAIN = 4, TRAIN_TRAIL_SEGS = 14;
+const CARS_PER_TRAIN = 4, TRAIN_TRAIL_SEGS = IS_MOBILE ? 8 : 14;
 function buildMultiLineTrainsFromEntries(entries) {
   clearGroup(gTrains);
   state.trainEntries = entries; state.trainCarInst = null; state.trainHeadInst = null; state.trainTrailGeo = null;
@@ -1096,7 +994,7 @@ function buildMultiLineTrainsFromEntries(entries) {
   state.trainCarInst = new THREE.InstancedMesh(carGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.94, depthTest: false }), totalCars);
   state.trainCarInst.renderOrder = 18;
   const cTmp = new THREE.Color();
-  for (let i = 0; i < totalTrains; i++) { cTmp.setHex(entries[i].colorHex || 0xb0c4d4); for (let c = 0; c < CARS_PER_TRAIN; c++) state.trainCarInst.setColorAt(i * CARS_PER_TRAIN + c, cTmp); }
+  for (let i=0; i<totalTrains; i++) { cTmp.setHex(entries[i].colorHex || 0xb0c4d4); for (let c=0; c<CARS_PER_TRAIN; c++) state.trainCarInst.setColorAt(i*CARS_PER_TRAIN+c, cTmp); }
   if (state.trainCarInst.instanceColor) state.trainCarInst.instanceColor.needsUpdate = true;
   gTrains.add(state.trainCarInst);
 
@@ -1109,103 +1007,71 @@ function buildMultiLineTrainsFromEntries(entries) {
   state.trainTrailGeo.setAttribute("color",    new THREE.BufferAttribute(new Float32Array(tv * 3), 3));
   const tLine = new THREE.LineSegments(state.trainTrailGeo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.94, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }));
   tLine.renderOrder = 17; gTrains.add(tLine);
-
   const seq = getOedoLiveProgress().activeSeq;
   elTeleTrain.textContent = seq ? `E27 #${seq} +${totalTrains}` : `+${totalTrains}`;
 }
 
 function buildUnifiedRailScene(rawData) {
-  const data = normalizeRailJson(rawData);
-  state.liteRailData = data;
+  const data = normalizeRailJson(rawData); state.liteRailData = data;
   clearGroup(gLiteJr1); clearGroup(gLiteJr2); clearGroup(gLiteMetro1); clearGroup(gLiteMetro2); clearGroup(gLiteToei1); clearGroup(gLiteToei2); clearGroup(gLiteStn);
   state.stationPins = [];
-
   const depthExag = DEPTH_EXAG_LEVELS[state.depthExagIdx];
   const buckets = { "jr-east":{surf:[],ug:[]}, "tokyo-metro":{surf:[],ug:[]}, "toei":{surf:[],ug:[]} };
-  const stnSurf = [], stnUg = [], pinLinesPos = [], pinLinesCol = [], pinHeadsPos = [], pinHeadsCol = [];
-  const linePools = [], seenPinKey = new Set(); let trackTotal = 0, depthCount = 0;
-
+  const stnSurf=[], stnUg=[], pinLinesPos=[], pinLinesCol=[], pinHeadsPos=[], pinHeadsCol=[], linePools=[], seenPinKey=new Set();
+  let trackTotal=0, depthCount=0;
   function makeDepthEstimator(line) {
     const dStns = (line.stations || []).filter(s => Number.isFinite(s.depth_m) && s.xz);
-    return (xU, zU) => {
-      if (!dStns.length) return DEFAULT_UG_DEPTH_M;
-      let wSum = 0, vSum = 0, bestD = Infinity, bestV = DEFAULT_UG_DEPTH_M;
-      for (const s of dStns) { const d = Math.hypot(xU - s.xz[0]*SCALE, zU - s.xz[1]*SCALE); if (d < 260) { const w = 1/Math.max(8,d*d); wSum += w; vSum += w*s.depth_m; } if (d < bestD) { bestD = d; bestV = s.depth_m; } }
-      return wSum > 0 ? (vSum/wSum) : (bestD < 450 ? bestV : DEFAULT_UG_DEPTH_M);
-    };
+    return (xU, zU) => { if(!dStns.length)return DEFAULT_UG_DEPTH_M; let wSum=0,vSum=0,bestD=Infinity,bestV=DEFAULT_UG_DEPTH_M; for(const s of dStns){const d=Math.hypot(xU-s.xz[0]*SCALE,zU-s.xz[1]*SCALE);if(d<260){const w=1/Math.max(8,d*d);wSum+=w;vSum+=w*s.depth_m;}if(d<bestD){bestD=d;bestV=s.depth_m;}} return wSum>0?(vSum/wSum):(bestD<450?bestV:DEFAULT_UG_DEPTH_M); };
   }
-
   (data.lines || []).forEach((line, lIdx) => {
     const op = normOp(line.operator), b = buckets[op]; if (!b) return;
     const lineUg = line.route_type === "subway" || line.level === "underground", colorHex = resolveLineColorHex(line), estDepth = makeDepthEstimator(line);
     (line.tracks || []).forEach((tr) => {
       const pts = tr.pts || []; if (pts.length < 2) return;
       const isUg = tr.ug === 1 || lineUg, arr = isUg ? b.ug : b.surf;
-      for (let i = 0; i < pts.length-1; i++) {
-        const ax = pts[i][0]*SCALE, az = pts[i][1]*SCALE, bx = pts[i+1][0]*SCALE, bz = pts[i+1][1]*SCALE;
-        arr.push(ax, isUg?(-estDepth(ax,az)*SCALE*depthExag):(sampleYFromXZ(ax,az)+0.30), az, bx, isUg?(-estDepth(bx,bz)*SCALE*depthExag):(sampleYFromXZ(bx,bz)+0.30), bz);
-      }
+      for (let i=0; i<pts.length-1; i++) { const ax=pts[i][0]*SCALE,az=pts[i][1]*SCALE,bx=pts[i+1][0]*SCALE,bz=pts[i+1][1]*SCALE; arr.push(ax,isUg?(-estDepth(ax,az)*SCALE*depthExag):(sampleYFromXZ(ax,az)+0.30),az,bx,isUg?(-estDepth(bx,bz)*SCALE*depthExag):(sampleYFromXZ(bx,bz)+0.30),bz); }
       trackTotal++;
     });
     const pool = [];
     if ((line.tracks || []).length >= 1) {
       chainTrackSegments(line.tracks, 3.6, 2).forEach((ch, ci) => {
         const step = Math.max(1, Math.floor(ch.pts.length / 40)), vpts = [];
-        for (let i = 0; i < ch.pts.length; i += step) { const px = ch.pts[i][0], pz = ch.pts[i][1]; vpts.push(new THREE.Vector3(px, (ch.ug||lineUg)?(-estDepth(px,pz)*SCALE*depthExag):(sampleYFromXZ(px,pz)+0.44), pz)); }
-        const last = ch.pts[ch.pts.length-1]; vpts.push(new THREE.Vector3(last[0], (ch.ug||lineUg)?(-estDepth(last[0],last[1])*SCALE*depthExag):(sampleYFromXZ(last[0],last[1])+0.44), last[1]));
-        if (vpts.length < 3) return; const curve = new THREE.CatmullRomCurve3(vpts), len = curve.getLength(); if (len < 16) return;
-        const maxPerChain = /山手/.test(line.name||"") ? 5 : (len > 420 ? 3 : (len > 180 ? 2 : 1)), speedKmh = (op === "jr-east" ? 42 : 34);
-        for (let k = 0; k < maxPerChain; k++) pool.push({ op, name: line.name, ref: line.ref||"", isUg: (ch.ug||lineUg), colorHex, speedKmh, curve, len, lane: ci%2===0?1:-1, dir: ci%2===0?1:-1, phase: ((lIdx*0.173+ci*0.41+k/maxPerChain)%1), speed: (speedKmh/36)/len });
+        for (let i=0; i<ch.pts.length; i+=step) { const px=ch.pts[i][0],pz=ch.pts[i][1]; vpts.push(new THREE.Vector3(px,(ch.ug||lineUg)?(-estDepth(px,pz)*SCALE*depthExag):(sampleYFromXZ(px,pz)+0.44),pz)); }
+        const last=ch.pts[ch.pts.length-1]; vpts.push(new THREE.Vector3(last[0],(ch.ug||lineUg)?(-estDepth(last[0],last[1])*SCALE*depthExag):(sampleYFromXZ(last[0],last[1])+0.44),last[1]));
+        if (vpts.length<3) return; const curve=new THREE.CatmullRomCurve3(vpts), len=curve.getLength(); if(len<16)return;
+        const maxPerChain = /山手/.test(line.name||"")?5:(len>420?3:(len>180?2:1)), speedKmh=(op==="jr-east"?42:34);
+        for (let k=0; k<maxPerChain; k++) pool.push({op,name:line.name,ref:line.ref||"",isUg:(ch.ug||lineUg),colorHex,speedKmh,curve,len,lane:ci%2===0?1:-1,dir:ci%2===0?1:-1,phase:((lIdx*0.173+ci*0.41+k/maxPerChain)%1),speed:(speedKmh/36)/len});
       });
     }
     if (pool.length) linePools.push(pool);
     (line.stations || []).forEach((st) => {
-      if (!st.xz || st.xz.length < 2) return;
-      const x = st.xz[0]*SCALE, z = st.xz[1]*SCALE; if (Math.hypot(x,z) > MAX_CLIP_U) return;
-      const hasDepth = Number.isFinite(st.depth_m), y = hasDepth ? (-st.depth_m*SCALE*depthExag) : (lineUg ? -DEFAULT_UG_DEPTH_M*SCALE*depthExag : (sampleYFromXZ(x,z)+0.45));
-      if (lineUg || hasDepth) stnUg.push(x, y, z); else stnSurf.push(x, y, z);
-      if (hasDepth && st.depth_m > 0) {
-        depthCount++; const dk = `${st.name}|${st.depth_m}`;
-        if (!seenPinKey.has(dk)) { seenPinKey.add(dk); const pc = new THREE.Color(depthColorHex(st.depth_m)); pinLinesPos.push(x,0.2,z,x,y,z); pinLinesCol.push(pc.r,pc.g,pc.b,pc.r,pc.g,pc.b); pinHeadsPos.push(x,y,z); pinHeadsCol.push(pc.r,pc.g,pc.b); state.stationPins.push({x,y,z,...st,colorHex:depthColorHex(st.depth_m)}); }
-      }
+      if (!st.xz || st.xz.length<2) return; const x=st.xz[0]*SCALE, z=st.xz[1]*SCALE; if(Math.hypot(x,z)>MAX_CLIP_U)return;
+      const hasDepth=Number.isFinite(st.depth_m), y=hasDepth?(-st.depth_m*SCALE*depthExag):(lineUg?-DEFAULT_UG_DEPTH_M*SCALE*depthExag:(sampleYFromXZ(x,z)+0.45));
+      if(lineUg||hasDepth)stnUg.push(x,y,z);else stnSurf.push(x,y,z);
+      if(hasDepth&&st.depth_m>0){depthCount++;const dk=`${st.name}|${st.depth_m}`;if(!seenPinKey.has(dk)){seenPinKey.add(dk);const pc=new THREE.Color(depthColorHex(st.depth_m));pinLinesPos.push(x,0.2,z,x,y,z);pinLinesCol.push(pc.r,pc.g,pc.b,pc.r,pc.g,pc.b);pinHeadsPos.push(x,y,z);pinHeadsCol.push(pc.r,pc.g,pc.b);state.stationPins.push({x,y,z,...st,colorHex:depthColorHex(st.depth_m)});}}
     });
   });
-
   (data.depth_stations || []).forEach((st) => {
-    const sx = Array.isArray(st.xz)?st.xz[0]:st.x, sz = Array.isArray(st.xz)?st.xz[1]:st.z;
-    if (typeof sx !== "number" || typeof sz !== "number") return;
-    const x = sx*SCALE, z = sz*SCALE; if (Math.hypot(x,z) > MAX_CLIP_U) return;
-    const dm = Number(st.depth_m); if (!Number.isFinite(dm) || dm <= 0) return;
-    const dk = `${st.name}|${dm}`; if (seenPinKey.has(dk)) return;
-    seenPinKey.add(dk); const y = -dm*SCALE*depthExag, pc = new THREE.Color(depthColorHex(dm));
-    pinLinesPos.push(x,0.2,z,x,y,z); pinLinesCol.push(pc.r,pc.g,pc.b,pc.r,pc.g,pc.b); pinHeadsPos.push(x,y,z); pinHeadsCol.push(pc.r,pc.g,pc.b);
+    const sx=Array.isArray(st.xz)?st.xz[0]:st.x, sz=Array.isArray(st.xz)?st.xz[1]:st.z; if(typeof sx!=="number"||typeof sz!=="number")return;
+    const x=sx*SCALE, z=sz*SCALE; if(Math.hypot(x,z)>MAX_CLIP_U)return; const dm=Number(st.depth_m); if(!Number.isFinite(dm)||dm<=0)return;
+    const dk=`${st.name}|${dm}`; if(seenPinKey.has(dk))return; seenPinKey.add(dk); const y=-dm*SCALE*depthExag, pc=new THREE.Color(depthColorHex(dm));
+    pinLinesPos.push(x,0.2,z,x,y,z);pinLinesCol.push(pc.r,pc.g,pc.b,pc.r,pc.g,pc.b);pinHeadsPos.push(x,y,z);pinHeadsCol.push(pc.r,pc.g,pc.b);
     state.stationPins.push({x,y,z,name:st.name,depth_m:dm,colorHex:depthColorHex(dm)});
   });
-
-  const trainEntries = [], MAX_TRAINS = 380; let round = 0;
-  while (trainEntries.length < MAX_TRAINS) {
-    let added = 0;
-    for (let i = 0; i < linePools.length; i++) if (round < linePools[i].length) { trainEntries.push(linePools[i][round]); added++; if (trainEntries.length >= MAX_TRAINS) break; }
-    if (!added) break; round++;
-  }
-
-  const addSeg = (grp, arr, color, opacity, depthTest) => { if (!arr.length) return; const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(arr, 3)); grp.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color, transparent: true, opacity, depthTest, depthWrite: depthTest }))); };
-  addSeg(gLiteJr1, buckets["jr-east"].surf, LITE_COLORS["jr-east"], 0.68, true); addSeg(gLiteJr1, buckets["jr-east"].ug, LITE_COLORS["jr-east"], 0.78, true); addSeg(gLiteJr2, buckets["jr-east"].ug, LITE_COLORS["jr-east"], 0.34, false);
-  addSeg(gLiteMetro1, buckets["tokyo-metro"].surf, LITE_COLORS["tokyo-metro"], 0.68, true); addSeg(gLiteMetro1, buckets["tokyo-metro"].ug, LITE_COLORS["tokyo-metro"], 0.80, true); addSeg(gLiteMetro2, buckets["tokyo-metro"].ug, LITE_COLORS["tokyo-metro"], 0.34, false);
-  addSeg(gLiteToei1, buckets["toei"].surf, LITE_COLORS["toei"], 0.68, true); addSeg(gLiteToei1, buckets["toei"].ug, LITE_COLORS["toei"], 0.80, true); addSeg(gLiteToei2, buckets["toei"].ug, LITE_COLORS["toei"], 0.34, false);
-  if (stnSurf.length) { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(stnSurf, 3)); gLiteStn.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xb7c2ce, size: 2.2, sizeAttenuation: false, transparent: true, opacity: 0.65, depthTest: true }))); }
-  if (stnUg.length)   { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(stnUg, 3));   gLiteStn.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0x7aa8c2, size: 2.0, sizeAttenuation: false, transparent: true, opacity: 0.48, depthTest: false }))); }
-  if (pinLinesPos.length) {
-    const pg = new THREE.BufferGeometry(); pg.setAttribute("position", new THREE.Float32BufferAttribute(pinLinesPos, 3)); pg.setAttribute("color", new THREE.Float32BufferAttribute(pinLinesCol, 3)); gLiteStn.add(new THREE.LineSegments(pg, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.78, depthTest: false })));
-    const hg = new THREE.BufferGeometry(); hg.setAttribute("position", new THREE.Float32BufferAttribute(pinHeadsPos, 3)); hg.setAttribute("color", new THREE.Float32BufferAttribute(pinHeadsCol, 3)); gLiteStn.add(new THREE.Points(hg, new THREE.PointsMaterial({ vertexColors: true, size: 6.0, sizeAttenuation: false, transparent: true, opacity: 0.98, depthTest: false })));
-  }
-
+  const trainEntries=[]; let round=0;
+  while(trainEntries.length<MAX_TRAINS_POOL){let added=0;for(let i=0;i<linePools.length;i++)if(round<linePools[i].length){trainEntries.push(linePools[i][round]);added++;if(trainEntries.length>=MAX_TRAINS_POOL)break;}if(!added)break;round++;}
+  const addSeg=(grp,arr,color,opacity,depthTest)=>{if(!arr.length)return;const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(arr,3));grp.add(new THREE.LineSegments(g,new THREE.LineBasicMaterial({color,transparent:true,opacity,depthTest,depthWrite:depthTest})));};
+  addSeg(gLiteJr1,buckets["jr-east"].surf,LITE_COLORS["jr-east"],0.68,true);addSeg(gLiteJr1,buckets["jr-east"].ug,LITE_COLORS["jr-east"],0.78,true);addSeg(gLiteJr2,buckets["jr-east"].ug,LITE_COLORS["jr-east"],0.34,false);
+  addSeg(gLiteMetro1,buckets["tokyo-metro"].surf,LITE_COLORS["tokyo-metro"],0.68,true);addSeg(gLiteMetro1,buckets["tokyo-metro"].ug,LITE_COLORS["tokyo-metro"],0.80,true);addSeg(gLiteMetro2,buckets["tokyo-metro"].ug,LITE_COLORS["tokyo-metro"],0.34,false);
+  addSeg(gLiteToei1,buckets["toei"].surf,LITE_COLORS["toei"],0.68,true);addSeg(gLiteToei1,buckets["toei"].ug,LITE_COLORS["toei"],0.80,true);addSeg(gLiteToei2,buckets["toei"].ug,LITE_COLORS["toei"],0.34,false);
+  if(stnSurf.length){const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(stnSurf,3));gLiteStn.add(new THREE.Points(g,new THREE.PointsMaterial({color:0xb7c2ce,size:2.2,sizeAttenuation:false,transparent:true,opacity:0.65,depthTest:true})));}
+  if(stnUg.length){const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(stnUg,3));gLiteStn.add(new THREE.Points(g,new THREE.PointsMaterial({color:0x7aa8c2,size:2.0,sizeAttenuation:false,transparent:true,opacity:0.48,depthTest:false})));}
+  if(pinLinesPos.length){const pg=new THREE.BufferGeometry();pg.setAttribute("position",new THREE.Float32BufferAttribute(pinLinesPos,3));pg.setAttribute("color",new THREE.Float32BufferAttribute(pinLinesCol,3));gLiteStn.add(new THREE.LineSegments(pg,new THREE.LineBasicMaterial({vertexColors:true,transparent:true,opacity:0.78,depthTest:false})));const hg=new THREE.BufferGeometry();hg.setAttribute("position",new THREE.Float32BufferAttribute(pinHeadsPos,3));hg.setAttribute("color",new THREE.Float32BufferAttribute(pinHeadsCol,3));gLiteStn.add(new THREE.Points(hg,new THREE.PointsMaterial({vertexColors:true,size:6.0,sizeAttenuation:false,transparent:true,opacity:0.98,depthTest:false})));}
   buildMultiLineTrainsFromEntries(trainEntries);
-  setSt(elStLite, `OK ${linePools.length}/${(data.lines||[]).length}L / ${trackTotal.toLocaleString()}T / ${trainEntries.length}TR`, "m-ok");
-  setSt(elStDepth, `${state.stationPins.length} PINS (${depthCount} REF / ${depthExag.toFixed(1)}×)`, state.stationPins.length ? "m-ok" : "m-warn");
+  setSt(elStLite,`OK ${linePools.length}/${(data.lines||[]).length}L / ${trackTotal.toLocaleString()}T / ${trainEntries.length}TR`,"m-ok");
+  setSt(elStDepth,`${state.stationPins.length} PINS (${depthCount} REF / ${depthExag.toFixed(1)}×)`,state.stationPins.length?"m-ok":"m-warn");
   $("tt-other").textContent = odptMeta ? `ODPT ${odptMeta.total_timetables}` : `DUMMY ${trainEntries.length} TR`;
-  elTeleRail.textContent = trackTotal.toLocaleString();
-  applyLayers();
+  elTeleRail.textContent = trackTotal.toLocaleString(); applyLayers();
 }
 
 function applyRoadsLite(json) {
@@ -1214,7 +1080,8 @@ function applyRoadsLite(json) {
   state.lastLines.road = ways; state.loadedRoadsLocal = true;
   clearGroup(gRoad); const rd = buildSegLine(ways, 0x4b5766, 0.34, 0.14, true); if (rd) gRoad.add(rd);
   buildTrafficSystem(ways);
-  if (state.footSource !== "footways") buildCrowdPathsFromList(ways, true);
+  // footway がまだ無い地域（新宿・渋谷・六本木等）の歩行者供給元にも使う
+  buildCrowdPathsFromCombined();
   setSt(elStRail, `LOCAL ${ways.length.toLocaleString()} WAYS`, "m-ok");
   return true;
 }
@@ -1223,32 +1090,67 @@ function applyFootLite(json) {
   if (!ways.length) return false;
   state.lastLines.foot = ways; state.footSource = "footways"; state.loadedFootLocal = true;
   renderFootLines(ways);
-  const sc = buildCrowdPathsFromList(ways, false);
-  setSt(elStFoot, `LOCAL ${ways.length.toLocaleString()} WAYS (${sc.toLocaleString()} SEGS)`, "m-ok");
+  buildCrowdPathsFromCombined();
+  setSt(elStFoot, `LOCAL ${ways.length.toLocaleString()} WAYS`, "m-ok");
   return true;
 }
 function applyBldgLite(json) {
-  const list = []; (json.bldgs || []).forEach((arr) => { if (!arr || arr.length < 7) return; const h = arr[0], ring = flatXZIntToLL(arr.slice(1)); if (ring.length >= 3) list.push({ ring, h }); });
+  let list = [];
+  (json.bldgs || []).forEach((arr) => {
+    if (!arr || arr.length < 7) return;
+    const h = arr[0];
+    // iPhone OOM ガード: 中心2.5kmは全棟、外側は24m以上のランドマーク棟だけ残す
+    if (IS_MOBILE) {
+      const xU = arr[1] * SCALE, zU = arr[2] * SCALE;
+      if (Math.hypot(xU, zU) > 250 && h < 24) return;
+    }
+    const ring = flatXZIntToLL(arr.slice(1));
+    if (ring.length >= 3) list.push({ ring, h });
+  });
+  if (IS_MOBILE && list.length > MOBILE_MAX_BLDGS) {
+    list.sort((a, b) => b.h - a.h);
+    list = list.slice(0, MOBILE_MAX_BLDGS);
+  }
   if (!list.length) return false;
-  state.loadedBldgLocal = true; renderBuildings(list, json.meta?.radius_m ? `LOCAL ${(json.meta.radius_m/1000).toFixed(1)}KM` : "LOCAL");
+  state.loadedBldgLocal = true;
+  const tag = json.meta?.radius_m ? `LOCAL ${(json.meta.radius_m/1000).toFixed(1)}KM${IS_MOBILE?" LITE":""}` : "LOCAL";
+  renderBuildings(list, tag);
   return true;
 }
 
+// ★ iPhone は直列読込（ピークメモリ半減）、PCは並列高速読込
 async function tryLoadExternalData() {
   if (location.protocol === "file:") { setSt(elStLite, "DROP JSON TO LOAD", "m-warn"); return; }
   const safeFetch = async (path) => { try { const res = await fetch(path, { cache: "no-store" }); return res.ok ? await res.json() : null; } catch { return null; } };
-  const [tt, odpt, lite12, roads12, foot25, bldg12Circle] = await Promise.all([
+  if (IS_MOBILE) {
+    setSt(elStLite, "MOBILE SEQ LOAD...", "m-warn");
+    const tt = await safeFetch("./data/oedo_e27_timetable.json"); if (tt) parseTimetable(tt);
+    const lite = (await safeFetch("./data/tokyo_rail_imperial_12km_lite.json")) || (await safeFetch("./data/tokyo_rail_imperial_10km_lite.json"));
+    if (lite) buildUnifiedRailScene(lite); else setSt(elStLite, "DROP JSON TO LOAD", "m-warn");
+    setProg(45);
+    const roads = (await safeFetch("./data/roads_imperial_12km_lite.json")) || (await safeFetch("./data/roads_imperial_10km_lite.json"));
+    if (roads) applyRoadsLite(roads);
+    setProg(65);
+    const foot = (await safeFetch("./data/foot_imperial_2500_lite.json")) || (await safeFetch("./data/foot_imperial_1600_lite.json"));
+    if (foot) applyFootLite(foot);
+    setProg(80);
+    const bldg = (await safeFetch("./data/bldg_imperial_3500_lite.json")) || (await safeFetch("./data/bldg_imperial_12km_circle_lite.json")) || (await safeFetch("./data/bldg_imperial_2500_lite.json"));
+    if (bldg) applyBldgLite(bldg);
+    setProg(100);
+    return;
+  }
+  const [tt, odpt, lite12, roads12, foot25, bldg35] = await Promise.all([
     safeFetch("./data/oedo_e27_timetable.json"),
     safeFetch("./data/odpt_timetables_lite.json"),
     safeFetch("./data/tokyo_rail_imperial_12km_lite.json"),
     safeFetch("./data/roads_imperial_12km_lite.json"),
     safeFetch("./data/foot_imperial_2500_lite.json"),
-    safeFetch("./data/bldg_imperial_12km_circle_lite.json")
+    safeFetch("./data/bldg_imperial_3500_lite.json")
   ]);
   const lite  = lite12  || await safeFetch("./data/tokyo_rail_imperial_10km_lite.json");
   const roads = roads12 || await safeFetch("./data/roads_imperial_10km_lite.json");
   const foot  = foot25  || await safeFetch("./data/foot_imperial_1600_lite.json");
-  const bldg  = bldg12Circle || await safeFetch("./data/bldg_imperial_2500_lite.json");
+  const bldg  = bldg35  || await safeFetch("./data/bldg_imperial_12km_circle_lite.json") || await safeFetch("./data/bldg_imperial_2500_lite.json");
   if (tt) parseTimetable(tt);
   if (odpt) { odptMeta = odpt; setSt(elStOdpt, `OK ${odpt.total_timetables} TT`, "m-ok"); } else setSt(elStOdpt, "WAIT KEY (DUMMY SIM)", "m-dim");
   if (lite) buildUnifiedRailScene(lite); else setSt(elStLite, "DROP JSON TO LOAD", "m-warn");
@@ -1398,19 +1300,23 @@ async function loadGSITerrain(z){
   const wPx=cvs.width, hPx=cvs.height, img=ctx.getImageData(0,0,wPx,hPx).data, elev=new Float32Array(wPx*hPx);
   for(let i=0,p=0;i<elev.length;i++,p+=4) elev[i]=decodeDemPixel(img[p],img[p+1],img[p+2],img[p+3]);
   if(state.demTex)state.demTex.dispose();
-  state.demTex=new THREE.DataTexture(elev,wPx,hPx,THREE.RedFormat,THREE.FloatType); state.demTex.minFilter=THREE.LinearFilter; state.demTex.magFilter=THREE.LinearFilter; state.demTex.flipY=false; state.demTex.needsUpdate=true;
+  state.demTex=new THREE.DataTexture(elev,wPx,hPx,THREE.RedFormat,THREE.FloatType);
+  const filt = hasFloatLinear ? THREE.LinearFilter : THREE.NearestFilter;
+  state.demTex.minFilter=filt; state.demTex.magFilter=filt; state.demTex.flipY=false; state.demTex.needsUpdate=true;
   const nwLL=tileToLonLat(nw.x,nw.y,z), seLL=tileToLonLat(se.x+1,se.y+1,z); state.demMeta={nwLL,seLL,wPx,hPx};
   state.demSampler=(lat,lon)=>elev[Math.max(0,Math.min(hPx-1,Math.floor((nwLL.lat-lat)/(nwLL.lat-seLL.lat)*hPx)))*wPx+Math.max(0,Math.min(wPx-1,Math.floor((lon-nwLL.lon)/(seLL.lon-nwLL.lon)*wPx)))];
   setSt(elStDem,`Z${z} ${total-fail}/${total} (${sampleElev(ORIGIN_LAT,ORIGIN_LON).toFixed(1)}M)`,fail?"m-warn":"m-ok");
   rebuildTerrain(); buildTokyoSkytree();
   if (state.liteRailData) buildUnifiedRailScene(state.liteRailData);
   if (state.lastLines.road.length) { clearGroup(gRoad); const rd=buildSegLine(state.lastLines.road,0x4b5766,0.34,0.14,true); if(rd)gRoad.add(rd); buildTrafficSystem(state.lastLines.road); }
-  if (state.lastLines.foot.length) { renderFootLines(state.lastLines.foot); buildCrowdPathsFromList(state.lastLines.foot,false); }
-  if (state.lastBuildings.length) renderBuildings(state.lastBuildings, state.loadedBldgLocal?"LOCAL":"BLDGS");
+  if (state.lastLines.foot.length) renderFootLines(state.lastLines.foot);
+  buildCrowdPathsFromCombined();
+  if (!IS_MOBILE && state.lastBuildings.length) renderBuildings(state.lastBuildings, state.loadedBldgLocal?"LOCAL":"BLDGS");
 }
 function rebuildTerrain(){
   clearGroup(gTopo);
-  const seg=state.demZoom>=14?340:240, geo=new THREE.PlaneGeometry(HALF_WORLD*2,HALF_WORLD*2,seg,seg); geo.rotateX(-Math.PI/2);
+  const seg = IS_MOBILE ? 120 : (state.demZoom>=14?340:240);
+  const geo=new THREE.PlaneGeometry(HALF_WORLD*2,HALF_WORLD*2,seg,seg); geo.rotateX(-Math.PI/2);
   const pos=geo.attributes.position, uv=geo.attributes.uv;
   if(state.demMeta){ const {nwLL,seLL}=state.demMeta; for(let i=0;i<pos.count;i++){const ll=xzToLL(pos.getX(i),pos.getZ(i)); uv.setXY(i,(ll.lon-nwLL.lon)/(seLL.lon-nwLL.lon),(nwLL.lat-ll.lat)/(nwLL.lat-seLL.lat));} uv.needsUpdate=true; }
   const tex=state.demTex||new THREE.DataTexture(new Float32Array([0]),1,1,THREE.RedFormat,THREE.FloatType);
@@ -1424,7 +1330,8 @@ function getBuildingHeight(tags) { if(!tags)return 14; if(tags.height){const m=S
 function buildMassMaterial() { return new THREE.ShaderMaterial({ transparent:true, side:THREE.DoubleSide, uniforms:{uTime:uShared.uTime,uOpacity:uShared.uMassOpacity,uReveal:uShared.uMassReveal,uScanH:uShared.uScanHeightM,uEnd:uShared.uEndCollapse,uFogColor:uShared.uFogColor,uFogDensity:uShared.uFogDensity}, vertexShader:`attribute float aBaseY;attribute float aHeight;uniform float uReveal;uniform float uEnd;varying vec3 vW;varying vec3 vN;varying float vRel;varying float vH;void main(){vec3 p=position;float hU=max(aHeight,0.1);vRel=clamp((p.y-aBaseY)/hU,0.0,1.0);vH=hU;p.y=mix(aBaseY,p.y,smoothstep(0.0,1.0,uReveal));p.y=mix(p.y,aBaseY,smoothstep(0.22,0.62,uEnd));vec4 wp=modelMatrix*vec4(p,1.0);vW=wp.xyz;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*wp;}`, fragmentShader:`uniform float uOpacity;uniform float uReveal;uniform float uScanH;uniform float uEnd;uniform vec3 uFogColor;uniform float uFogDensity;varying vec3 vW;varying vec3 vN;varying float vRel;varying float vH;float hash21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}void main(){vec3 n=normalize(vN);float isRoof=step(0.85,abs(n.y));float hero=step(8.5,vH);vec3 col=vec3(0.012,0.014,0.020);if(hero>0.5&&isRoof<0.5&&vRel>0.05&&vRel<0.96){float hc=abs(n.x)>abs(n.z)?vW.z:vW.x;vec2 cell=vec2(hc*2.1,vW.y*2.6);vec2 id=floor(cell),f=fract(cell);float dm=step(0.32,f.x)*step(f.x,0.68)*step(0.34,f.y)*step(f.y,0.68);float rnd=hash21(id+floor(vW.xz*0.06));vec3 wCol=mix(vec3(0.68,0.76,0.84),vec3(0.76,0.68,0.52),step(0.92,rnd));col+=wCol*step(0.81,rnd)*dm*0.55;}float scan=smoothstep(5.5,0.0,abs(vW.y/0.1-uScanH))*step(vW.y/0.1,125.0);col+=vec3(0.42,0.74,0.90)*scan*0.38;float fog=1.0-exp(-pow(uFogDensity*length(vW-cameraPosition),2.0));float hAtt=mix(1.0,0.42,smoothstep(0.0,22.0,vW.y));gl_FragColor=vec4(mix(col,uFogColor,clamp(fog*hAtt,0.0,1.0)),uOpacity*smoothstep(0.05,0.45,uReveal)*(1.0-smoothstep(0.28,0.62,uEnd)));}` }); }
 function buildEdgeMaterial(hex, opacity) { return new THREE.ShaderMaterial({ transparent:true, uniforms:{uColor:{value:new THREE.Color(hex)},uOpacity:{value:opacity},uReveal:uShared.uEdgeReveal,uEnd:uShared.uEndCollapse,uFogColor:uShared.uFogColor,uFogDensity:uShared.uFogDensity}, vertexShader:`uniform float uReveal;uniform float uEnd;varying vec3 vW;void main(){vec3 p=position;p.y=mix(0.0,p.y,uReveal);p.y=mix(p.y,0.0,smoothstep(0.32,0.74,uEnd));vec4 wp=modelMatrix*vec4(p,1.0);vW=wp.xyz;gl_Position=projectionMatrix*viewMatrix*wp;}`, fragmentShader:`uniform vec3 uColor;uniform float uOpacity;uniform float uReveal;uniform float uEnd;uniform vec3 uFogColor;uniform float uFogDensity;varying vec3 vW;void main(){float fog=1.0-exp(-pow(uFogDensity*length(vW-cameraPosition),2.0));gl_FragColor=vec4(mix(uColor,uFogColor,clamp(fog*0.78,0.0,1.0)),uOpacity*smoothstep(0.0,0.25,uReveal)*(1.0-smoothstep(0.45,0.78,uEnd)));}` }); }
 function renderBuildings(list, label) {
-  state.lastBuildings = list; clearGroup(gMass); clearGroup(gEdges);
+  if (!IS_MOBILE) state.lastBuildings = list;
+  clearGroup(gMass); clearGroup(gEdges);
   const exag = EXAG_LEVELS[state.exagIdx]*SCALE, prep=[]; let tv=0, te=0, th=0;
   for (let i=0; i<list.length; i++) {
     const b=list[i], ring=b.ring; if(!ring||ring.length<3)continue;
@@ -1467,7 +1374,7 @@ function buildRailAndTrains(railSegs, subwaySegs, roadSegs) {
   state.lastLines.rail=railSegs; state.lastLines.subway=subwaySegs; state.lastLines.road=roadSegs;
   clearGroup(gRailPass1); clearGroup(gRailPass2); clearGroup(gRoad);
   buildOedoHeroSpline(); const rd=buildSegLine(roadSegs,0x4b5766,0.34,0.14,true); if(rd)gRoad.add(rd);
-  buildTrafficSystem(roadSegs); gRailPass2.visible = state.viewMode!=="surface" && layerOn("rail");
+  buildTrafficSystem(roadSegs); buildCrowdPathsFromCombined(); gRailPass2.visible = state.viewMode!=="surface" && layerOn("rail");
 }
 
 const _m4=new THREE.Matrix4(),_p=new THREE.Vector3(),_p2=new THREE.Vector3(),_tan=new THREE.Vector3(),_up=new THREE.Vector3(0,1,0),_side=new THREE.Vector3(),_q=new THREE.Quaternion(),_sc=new THREE.Vector3(1,1,1),_scH=new THREE.Vector3(1,1,1),_tc=new THREE.Color();
@@ -1514,14 +1421,14 @@ function updateTrains(t) {
   if (state.trainTrailGeo) { state.trainTrailGeo.attributes.position.needsUpdate = true; state.trainTrailGeo.attributes.color.needsUpdate = true; }
 }
 
-async function loadOSMRailAndRoads(){ setSt(elStRail,"FETCH 12KM...","m-warn"); const ql=`[out:json][timeout:60];(way["highway"~"^(motorway|motorway_link|trunk|trunk_link|primary|primary_link|secondary|secondary_link|tertiary)$"](around:${RADIUS_M},${ORIGIN_LAT},${ORIGIN_LON}););out geom qt;`; try{const d=await queryOverpass("imp12_osm_rd",ql),roads=[];(d.elements||[]).forEach((el)=>{if(el.type==="way"&&el.geometry)roads.push(el.geometry.map((pt)=>[pt.lat,pt.lon]));});buildRailAndTrains([],[],roads);if(state.footSource!=="footways")buildCrowdPathsFromList(roads,true);setSt(elStRail,`LIVE RD:${roads.length}`,"m-ok");setProg(46);}catch{setSt(elStRail,"TIMEOUT / DROP JSON","m-warn");} }
+async function loadOSMRailAndRoads(){ setSt(elStRail,"FETCH 12KM...","m-warn"); const ql=`[out:json][timeout:60];(way["highway"~"^(motorway|motorway_link|trunk|trunk_link|primary|primary_link|secondary|secondary_link|tertiary)$"](around:${RADIUS_M},${ORIGIN_LAT},${ORIGIN_LON}););out geom qt;`; try{const d=await queryOverpass("imp12_osm_rd",ql),roads=[];(d.elements||[]).forEach((el)=>{if(el.type==="way"&&el.geometry)roads.push(el.geometry.map((pt)=>[pt.lat,pt.lon]));});buildRailAndTrains([],[],roads);setSt(elStRail,`LIVE RD:${roads.length}`,"m-ok");setProg(46);}catch{setSt(elStRail,"TIMEOUT / DROP JSON","m-warn");} }
 function renderFootLines(footWays){ clearGroup(gFoot); const fl=buildSegLine(footWays,COL_FOOT_LINE,0.34,0.08,true); if(fl)gFoot.add(fl); }
-async function loadOSMFootways(){ setSt(elStFoot,"FETCH 2.5KM...","m-warn"); const ql=`[out:json][timeout:50];(way["highway"~"^(footway|pedestrian|living_street|steps|path)$"](around:${FOOT_RADIUS_M},${ORIGIN_LAT},${ORIGIN_LON}););out geom qt;`; try{const d=await queryOverpass("imp12_foot_2500",ql),fw=[];(d.elements||[]).forEach((el)=>{if(el.type==="way"&&el.geometry?.length>=2)fw.push(el.geometry.map((pt)=>[pt.lat,pt.lon]));});state.lastLines.foot=fw;if(fw.length>0){state.footSource="footways";renderFootLines(fw);const sc=buildCrowdPathsFromList(fw,false);setSt(elStFoot,`LIVE ${fw.length.toLocaleString()} WAYS (${sc.toLocaleString()} SEGS)`,"m-ok");}else setSt(elStFoot,"0 WAYS (ROAD FALLBACK)","m-warn");setProg(64);}catch{setSt(elStFoot,"BUSY / DROP JSON","m-warn");} }
+async function loadOSMFootways(){ setSt(elStFoot,"FETCH 2.5KM...","m-warn"); const ql=`[out:json][timeout:50];(way["highway"~"^(footway|pedestrian|living_street|steps|path)$"](around:${FOOT_RADIUS_M},${ORIGIN_LAT},${ORIGIN_LON}););out geom qt;`; try{const d=await queryOverpass("imp12_foot_2500",ql),fw=[];(d.elements||[]).forEach((el)=>{if(el.type==="way"&&el.geometry?.length>=2)fw.push(el.geometry.map((pt)=>[pt.lat,pt.lon]));});state.lastLines.foot=fw;if(fw.length>0){state.footSource="footways";renderFootLines(fw);buildCrowdPathsFromCombined();setSt(elStFoot,`LIVE ${fw.length.toLocaleString()} WAYS`,"m-ok");}else setSt(elStFoot,"0 WAYS (ROAD FALLBACK)","m-warn");setProg(64);}catch{setSt(elStFoot,"BUSY / DROP JSON","m-warn");} }
 async function loadOSMBuildingsRadius(radiusM, label){ setSt(elStBldg,`FETCH ${label}...`,"m-warn"); const ql=`[out:json][timeout:60];(way["building"]${radiusM>=4000?'["building:levels"]':""}(around:${radiusM},${ORIGIN_LAT},${ORIGIN_LON}););out geom qt;`; try{const d=await queryOverpass(`imp12_bldg_${radiusM}`,ql),list=[];(d.elements||[]).forEach((el)=>{if(el.type==="way"&&el.geometry?.length>=3)list.push({ring:el.geometry.map((p)=>[p.lat,p.lon]),h:getBuildingHeight(el.tags)});});state.loadedBldgLocal=false;renderBuildings(list,label);setProg(100);}catch{setSt(elStBldg,"BUSY / DROP JSON","m-warn");} }
 async function loadOSMBuildings10kmGrid(){ setSt(elStBldg,"16-CELL 0/16...","m-warn"); const dLat=RADIUS_M/METERS_PER_LAT,dLon=RADIUS_M/METERS_PER_LON,cells=[]; for(let iy=0;iy<4;iy++)for(let ix=0;ix<4;ix++)cells.push({s:ORIGIN_LAT-dLat+2*dLat*(iy/4),n:ORIGIN_LAT-dLat+2*dLat*((iy+1)/4),w:ORIGIN_LON-dLon+2*dLon*(ix/4),e:ORIGIN_LON-dLon+2*dLon*((ix+1)/4),k:`${iy}_${ix}`}); const seen=new Set(),list=[];let done=0,cur=0,fail=0; async function worker(){while(cur<cells.length){const c=cells[cur++],ql=`[out:json][timeout:45];(way["building"]["building:levels"](${c.s.toFixed(5)},${c.w.toFixed(5)},${c.n.toFixed(5)},${c.e.toFixed(5)}););out geom qt;`;try{const d=await queryOverpass(`imp12_b12_${c.k}`,ql);(d.elements||[]).forEach((el)=>{if(el.type==="way"&&el.geometry?.length>=3&&!seen.has(el.id)){seen.add(el.id);list.push({ring:el.geometry.map((p)=>[p.lat,p.lon]),h:getBuildingHeight(el.tags)});}});}catch{fail++;}done++;setSt(elStBldg,`16-CELL ${done}/16 (${list.length.toLocaleString()})`,"m-warn");setProg(64+(done/16)*36);}} await Promise.all([worker(),worker()]);state.loadedBldgLocal=false;renderBuildings(list,fail?`12KM(${16-fail}/16)`:"12KM FULL"); }
 
 // =========================================================
-// Smooth Lathe Humanoid (L0 & L1 全域配置・平均4.0km/h・スライダー制御)
+// ★ 歩行者修正: カメラ注視点まわりに大量配置（どこにズームしても賑わう！）
 // =========================================================
 function solveIK2D(tx, ty, L1, L2, dir = 1) {
   const d = Math.max(Math.abs(L1-L2)+0.001, Math.min(L1+L2-0.001, Math.hypot(tx, ty)));
@@ -1567,65 +1474,106 @@ function updateL0(t) {
   });
 }
 
-let crowdMesh = null, crowdMaxCount = 0; const crowdSegs = [];
-function buildCrowdPathsFromList(ways, offsetAsSidewalk) {
-  crowdSegs.length = 0;
+let crowdMesh = null, crowdMaxCount = 0;
+const crowdSegsAll = []; // 全域（foot + road歩道オフセット）を保持
+
+function pushSegsFromWays(ways, offsetAsSidewalk) {
   for (let i = 0; i < ways.length; i++) {
     const s = ways[i];
     for (let j = 0; j < s.length - 1; j++) {
       const a = llToXZ(s[j][0], s[j][1]), b = llToXZ(s[j+1][0], s[j+1][1]);
-      // 皇居中心だけじゃなく、東京・大手町・新宿・渋谷・六本木など全域に歩行者を配置！
       if (Math.hypot(a.x, a.z) > 1200) continue;
       const dx = b.x - a.x, dz = b.z - a.z, len = Math.hypot(dx, dz); if (len < 0.8) continue;
       const nx = offsetAsSidewalk ? (-dz/len * 0.55) : 0, nz = offsetAsSidewalk ? (dx/len * 0.55) : 0;
-      crowdSegs.push({ ax:a.x+nx, ay:sampleY(s[j][0],s[j][1])+0.04, az:a.z+nz, bx:b.x+nx, by:sampleY(s[j+1][0],s[j+1][1])+0.04, bz:b.z+nz, yaw:Math.atan2(dx,dz), len });
+      crowdSegsAll.push({ ax:a.x+nx, ay:sampleY(s[j][0],s[j][1])+0.06, az:a.z+nz, bx:b.x+nx, by:sampleY(s[j+1][0],s[j+1][1])+0.06, bz:b.z+nz, mx:(a.x+b.x)*0.5, mz:(a.z+b.z)*0.5, yaw:Math.atan2(dx,dz), len });
     }
   }
-  buildL1Crowd(); return crowdSegs.length;
 }
-function buildL1Crowd() {
+
+function buildCrowdPathsFromCombined() {
+  crowdSegsAll.length = 0;
+  // 歩道があれば最優先で入れ、さらに外側の渋谷・新宿・品川・池袋も歩道オフセット道路でカバー
+  if (state.lastLines.foot.length) pushSegsFromWays(state.lastLines.foot, false);
+  if (state.lastLines.road.length) pushSegsFromWays(state.lastLines.road, true);
+  state.crowdFocusX = 99999; // 次フレームでカメラ注視点まわりに再配置させる
+  buildL1CrowdMesh();
+}
+
+function buildL1CrowdMesh() {
   if (crowdMesh) { gHuman.remove(crowdMesh); crowdMesh.geometry.dispose(); crowdMesh.material.dispose(); crowdMesh = null; }
-  const COUNT = Math.min(MAX_CROWD_POOL, Math.max(800, crowdSegs.length));
+  const COUNT = MAX_CROWD_POOL;
   crowdMaxCount = COUNT;
+
   const parts=[], addP=(g,x,y,z,pid)=>{g.translate(x,y,z);const ng=g.index?g.toNonIndexed():g;ng.setAttribute("aPart",new THREE.BufferAttribute(new Float32Array(ng.attributes.position.count).fill(pid),1));parts.push(ng);};
-  addP(lathe([[0.01,0],[0.13,0.03],[0.11,0.18],[0.16,0.34],[0.19,0.44],[0.09,0.52],[0.05,0.55]],10), 0,0.91,0,0);
-  addP(lathe([[0.04,0],[0.075,0.05],[0.095,0.12],[0.092,0.19],[0.06,0.23],[0.005,0.245]],10), 0,1.47,0,0);
-  addP(lathe([[0.02,0],[0.14,0.06],[0.13,0.14],[0.11,0.17]],8), 0,0.76,0,0);
-  addP(lathe([[0.034,-0.82],[0.052,-0.42],[0.074,-0.10],[0.072,0]],8), -0.095,0.82,0,1);
-  addP(lathe([[0.034,-0.82],[0.052,-0.42],[0.074,-0.10],[0.072,0]],8),  0.095,0.82,0,2);
-  addP(lathe([[0.026,-0.54],[0.038,-0.28],[0.048,-0.08],[0.046,0]],7), -0.21,1.34,0,2);
-  addP(lathe([[0.026,-0.54],[0.038,-0.28],[0.048,-0.08],[0.046,0]],7),  0.21,1.34,0,1);
+  addP(lathe([[0.01,0],[0.13,0.03],[0.11,0.18],[0.16,0.34],[0.19,0.44],[0.09,0.52],[0.05,0.55]],8), 0,0.91,0,0);
+  addP(lathe([[0.04,0],[0.075,0.05],[0.095,0.12],[0.092,0.19],[0.06,0.23],[0.005,0.245]],8), 0,1.47,0,0);
+  addP(lathe([[0.02,0],[0.14,0.06],[0.13,0.14],[0.11,0.17]],6), 0,0.76,0,0);
+  addP(lathe([[0.034,-0.82],[0.052,-0.42],[0.074,-0.10],[0.072,0]],6), -0.095,0.82,0,1);
+  addP(lathe([[0.034,-0.82],[0.052,-0.42],[0.074,-0.10],[0.072,0]],6),  0.095,0.82,0,2);
+  addP(lathe([[0.026,-0.54],[0.038,-0.28],[0.048,-0.08],[0.046,0]],6), -0.21,1.34,0,2);
+  addP(lathe([[0.026,-0.54],[0.038,-0.28],[0.048,-0.08],[0.046,0]],6),  0.21,1.34,0,1);
   let tv=0; parts.forEach((p)=>tv+=p.attributes.position.count);
   const pos=new Float32Array(tv*3), pid=new Float32Array(tv); let off=0;
   for(const p of parts){pos.set(p.attributes.position.array,off*3);pid.set(p.attributes.aPart.array,off);off+=p.attributes.position.count;p.dispose();}
-  const geo=new THREE.BufferGeometry(); geo.setAttribute("position",new THREE.BufferAttribute(pos,3)); geo.setAttribute("aPart",new THREE.BufferAttribute(pid,1)); geo.computeVertexNormals();
-  const aA=new Float32Array(COUNT*3), aB=new Float32Array(COUNT*3), aM=new Float32Array(COUNT*4), sptY=sampleY(ORIGIN_LAT,ORIGIN_LON)+0.04;
-  for(let i=0;i<COUNT;i++){
-    const vMps = WALK_MIN_MPS + Math.random() * (WALK_MAX_MPS - WALK_MIN_MPS); // 平均 1.11 m/s = 4.0 km/h
-    const vUnits = vMps * SCALE, gaitOmega = (vMps / (2 * 0.62)) * Math.PI * 2;
-    if(crowdSegs.length){
-      const sg = crowdSegs[Math.floor((i * 1.6180339887) % crowdSegs.length)];
-      aA[i*3]=sg.ax;aA[i*3+1]=sg.ay;aA[i*3+2]=sg.az;aB[i*3]=sg.bx;aB[i*3+1]=sg.by;aB[i*3+2]=sg.bz;
-      aM[i*4]=Math.random();aM[i*4+1]=vUnits/(2*sg.len);aM[i*4+2]=sg.yaw;aM[i*4+3]=gaitOmega;
-    } else {
-      const r=2+Math.random()*14,a=Math.random()*6.28,ax=Math.cos(a)*r,az=Math.sin(a)*r,bx=Math.cos(a+1)*r,bz=Math.sin(a+1)*r,len=Math.max(1,Math.hypot(bx-ax,bz-az));
-      aA[i*3]=ax;aA[i*3+1]=sptY;aA[i*3+2]=az;aB[i*3]=bx;aB[i*3+1]=sptY;aB[i*3+2]=bz;
-      aM[i*4]=Math.random();aM[i*4+1]=vUnits/(2*len);aM[i*4+2]=Math.atan2(bx-ax,bz-az);aM[i*4+3]=gaitOmega;
-    }
-  }
-  geo.setAttribute("aA",new THREE.InstancedBufferAttribute(aA,3)); geo.setAttribute("aB",new THREE.InstancedBufferAttribute(aB,3)); geo.setAttribute("aMeta",new THREE.InstancedBufferAttribute(aM,4));
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute("position",new THREE.BufferAttribute(pos,3));
+  geo.setAttribute("aPart",new THREE.BufferAttribute(pid,1));
+  geo.computeVertexNormals();
+
+  geo.setAttribute("aA",    new THREE.InstancedBufferAttribute(new Float32Array(COUNT*3), 3));
+  geo.setAttribute("aB",    new THREE.InstancedBufferAttribute(new Float32Array(COUNT*3), 3));
+  geo.setAttribute("aMeta", new THREE.InstancedBufferAttribute(new Float32Array(COUNT*4), 4));
+
   state.humanL1Mat = new THREE.ShaderMaterial({
-    transparent:true, uniforms:{uTime:uShared.uTime,uAlpha:{value:0},uScale:{value:SCALE},uActorScale:uShared.uActorScale},
-    // 端点で少しフェードして自然に歩く
-    vertexShader:`attribute float aPart;attribute vec3 aA;attribute vec3 aB;attribute vec4 aMeta;uniform float uTime;uniform float uScale;uniform float uActorScale;varying vec3 vN;varying float vFade;void main(){vec3 p=position;float sw=sin(uTime*aMeta.w+aMeta.x*6.283)*0.30;if(abs(aPart-1.0)<0.1){float py=p.y-0.82;p.z+=py*-sin(sw);p.y=0.82+py*cos(sw);}else if(abs(aPart-2.0)<0.1){float py=p.y-0.82;p.z+=py*sin(sw);p.y=0.82+py*cos(sw);}p*=uScale*uActorScale;float raw=fract(aMeta.x+uTime*aMeta.y);float dir=raw<0.5?1.0:-1.0;float t=raw<0.5?raw*2.0:(1.0-raw)*2.0;vFade=smoothstep(0.0,0.08,t)*smoothstep(1.0,0.92,t);float yaw=aMeta.z+(dir<0.0?3.14159:0.0);float cy=cos(yaw),sy=sin(yaw);vec3 pr=vec3(p.x*cy+p.z*sy,p.y,-p.x*sy+p.z*cy);vN=normalize(vec3(normal.x*cy+normal.z*sy,normal.y,-normal.x*sy+normal.z*cy));gl_Position=projectionMatrix*viewMatrix*vec4(mix(aA,aB,t)+pr,1.0);}`,
-    fragmentShader:`uniform float uAlpha;varying vec3 vN;varying float vFade;void main(){float rim=0.55+0.45*max(0.0,dot(normalize(vN),normalize(vec3(0.3,0.8,0.5))));vec3 col=mix(vec3(0.24,0.44,0.58),vec3(0.56,0.90,1.00),rim);gl_FragColor=vec4(col,uAlpha*vFade*0.95);}`
+    transparent:true, depthTest:true,
+    uniforms:{uTime:uShared.uTime, uAlpha:{value:0}, uScale:{value:SCALE}, uActorScale:uShared.uActorScale, uCamR:{value:100}},
+    // 遠くから見ても 1〜2px で視認できるよう距離でわずかに視認補正
+    vertexShader:`attribute float aPart;attribute vec3 aA;attribute vec3 aB;attribute vec4 aMeta;uniform float uTime;uniform float uScale;uniform float uActorScale;uniform float uCamR;varying vec3 vN;varying float vFade;void main(){vec3 p=position;float sw=sin(uTime*aMeta.w+aMeta.x*6.283)*0.32;if(abs(aPart-1.0)<0.1){float py=p.y-0.82;p.z+=py*-sin(sw);p.y=0.82+py*cos(sw);}else if(abs(aPart-2.0)<0.1){float py=p.y-0.82;p.z+=py*sin(sw);p.y=0.82+py*cos(sw);}float visBoost=1.0+smoothstep(18.0,160.0,uCamR)*1.35;p*=uScale*uActorScale*visBoost;float raw=fract(aMeta.x+uTime*aMeta.y);float dir=raw<0.5?1.0:-1.0;float t=raw<0.5?raw*2.0:(1.0-raw)*2.0;vFade=smoothstep(0.0,0.06,t)*smoothstep(1.0,0.94,t);float yaw=aMeta.z+(dir<0.0?3.14159:0.0);float cy=cos(yaw),sy=sin(yaw);vec3 pr=vec3(p.x*cy+p.z*sy,p.y,-p.x*sy+p.z*cy);vN=normalize(vec3(normal.x*cy+normal.z*sy,normal.y,-normal.x*sy+normal.z*cy));gl_Position=projectionMatrix*viewMatrix*vec4(mix(aA,aB,t)+pr,1.0);}`,
+    fragmentShader:`uniform float uAlpha;varying vec3 vN;varying float vFade;void main(){float rim=0.55+0.45*max(0.0,dot(normalize(vN),normalize(vec3(0.3,0.8,0.5))));vec3 col=mix(vec3(0.30,0.62,0.82),vec3(0.75,0.96,1.00),rim);gl_FragColor=vec4(col,uAlpha*vFade*0.98);}`
   });
   crowdMesh = new THREE.InstancedMesh(geo, state.humanL1Mat, COUNT);
-  crowdMesh.frustumCulled = false; crowdMesh.visible = false;
-  crowdMesh.count = Math.min(COUNT, Math.floor(COUNT * 0.4 * state.crowdMul));
+  crowdMesh.frustumCulled = false; crowdMesh.visible = false; crowdMesh.renderOrder = 17;
   gHuman.add(crowdMesh);
+  recenterCrowdAround(state.tx, state.tz);
 }
-buildL1Crowd();
+
+// カメラ注視点 (fx, fz) まわりの歩道/道路へ歩行者プールを即座に再集結させる！
+function recenterCrowdAround(fx, fz) {
+  if (!crowdMesh) return;
+  state.crowdFocusX = fx; state.crowdFocusZ = fz;
+  const aA = crowdMesh.geometry.attributes.aA.array;
+  const aB = crowdMesh.geometry.attributes.aB.array;
+  const aM = crowdMesh.geometry.attributes.aMeta.array;
+  const localSegs = [];
+  const r2 = CROWD_FOCUS_R * CROWD_FOCUS_R;
+  for (let i = 0; i < crowdSegsAll.length; i++) {
+    const sg = crowdSegsAll[i];
+    const dx = sg.mx - fx, dz = sg.mz - fz;
+    if (dx*dx + dz*dz <= r2) localSegs.push(sg);
+  }
+  const src = localSegs.length >= 20 ? localSegs : crowdSegsAll;
+  const sptY = sampleY(ORIGIN_LAT, ORIGIN_LON) + 0.06;
+  for (let i = 0; i < crowdMaxCount; i++) {
+    const vMps = WALK_MIN_MPS + Math.random() * (WALK_MAX_MPS - WALK_MIN_MPS); // 平均 4.0 km/h
+    const vUnits = vMps * SCALE, gaitOmega = (vMps / (2 * 0.62)) * Math.PI * 2;
+    if (src.length) {
+      const sg = src[i % src.length];
+      aA[i*3]=sg.ax; aA[i*3+1]=sg.ay; aA[i*3+2]=sg.az;
+      aB[i*3]=sg.bx; aB[i*3+1]=sg.by; aB[i*3+2]=sg.bz;
+      aM[i*4]=Math.random(); aM[i*4+1]=vUnits/(2*sg.len); aM[i*4+2]=sg.yaw; aM[i*4+3]=gaitOmega;
+    } else {
+      const r=2+Math.random()*20, a=Math.random()*6.28;
+      const ax=fx+Math.cos(a)*r, az=fz+Math.sin(a)*r, bx=fx+Math.cos(a+1.2)*r, bz=fz+Math.sin(a+1.2)*r;
+      const len=Math.max(1,Math.hypot(bx-ax,bz-az));
+      aA[i*3]=ax; aA[i*3+1]=sptY; aA[i*3+2]=az; aB[i*3]=bx; aB[i*3+1]=sptY; aB[i*3+2]=bz;
+      aM[i*4]=Math.random(); aM[i*4+1]=vUnits/(2*len); aM[i*4+2]=Math.atan2(bx-ax,bz-az); aM[i*4+3]=gaitOmega;
+    }
+  }
+  crowdMesh.geometry.attributes.aA.needsUpdate = true;
+  crowdMesh.geometry.attributes.aB.needsUpdate = true;
+  crowdMesh.geometry.attributes.aMeta.needsUpdate = true;
+}
+buildL1CrowdMesh();
 
 function handleDroppedFiles(fileList) {
   Array.from(fileList).forEach((f) => {
@@ -1696,7 +1644,7 @@ $("btn-bldg-10k").addEventListener("click",()=>loadOSMBuildings10kmGrid());
 $("btn-foot").addEventListener("click",()=>loadOSMFootways());
 $("btn-import").addEventListener("click",()=>fileInput.click());
 fileInput.addEventListener("change",()=>{if(fileInput.files?.length)handleDroppedFiles(fileInput.files);});
-$("btn-exag").addEventListener("click",()=>{state.exagIdx=(state.exagIdx+1)%EXAG_LEVELS.length;const v=EXAG_LEVELS[state.exagIdx];uShared.uExag.value=v*SCALE;$("btn-exag").textContent=v===0?"TOPO FLAT":`TOPO ${v.toFixed(1)}×`;buildTokyoSkytree();if(state.lastBuildings.length)renderBuildings(state.lastBuildings,state.loadedBldgLocal?"LOCAL":"BLDGS");if(state.liteRailData)buildUnifiedRailScene(state.liteRailData);if(state.lastLines.road.length){clearGroup(gRoad);const rd=buildSegLine(state.lastLines.road,0x4b5766,0.34,0.14,true);if(rd)gRoad.add(rd);buildTrafficSystem(state.lastLines.road);}if(state.lastLines.foot.length){renderFootLines(state.lastLines.foot);buildCrowdPathsFromList(state.lastLines.foot,false);}});
+$("btn-exag").addEventListener("click",()=>{state.exagIdx=(state.exagIdx+1)%EXAG_LEVELS.length;const v=EXAG_LEVELS[state.exagIdx];uShared.uExag.value=v*SCALE;$("btn-exag").textContent=v===0?"TOPO FLAT":`TOPO ${v.toFixed(1)}×`;buildTokyoSkytree();if(!IS_MOBILE&&state.lastBuildings.length)renderBuildings(state.lastBuildings,state.loadedBldgLocal?"LOCAL":"BLDGS");if(state.liteRailData)buildUnifiedRailScene(state.liteRailData);if(state.lastLines.road.length){clearGroup(gRoad);const rd=buildSegLine(state.lastLines.road,0x4b5766,0.34,0.14,true);if(rd)gRoad.add(rd);buildTrafficSystem(state.lastLines.road);}if(state.lastLines.foot.length)renderFootLines(state.lastLines.foot);buildCrowdPathsFromCombined();});
 $("btn-auto").addEventListener("click",()=>{state.autoOrbit=!state.autoOrbit;$("btn-auto").classList.toggle("active",state.autoOrbit);});
 $("btn-fx").addEventListener("click",()=>{state.fxOn=!state.fxOn;document.body.classList.toggle("no-fx",!state.fxOn);$("btn-fx").classList.toggle("active",state.fxOn);$("btn-fx").textContent=state.fxOn?"FX ON":"FX OFF";});
 
@@ -1726,7 +1674,6 @@ function loop(now) {
   if(state.scanActive){state.scanFrame++;const prog=state.scanFrame/40;if(prog>=1.25){state.scanActive=false;uShared.uScanHeightM.value=-999;}else uShared.uScanHeightM.value=prog*120.0;}
   if(state.endingActive){state.endingT=Math.min(1.0,state.endingT+dt*0.34);uShared.uEndCollapse.value=state.endingT;}
 
-  // スカイツリー頂上航空灯のゆっくりした点滅
   if (state.skytreeBeacon) {
     const blink = 0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(t * 2.4), 3.0);
     state.skytreeBeacon.material.opacity = blink;
@@ -1735,7 +1682,6 @@ function loop(now) {
   }
 
   applyKeyboardAndPad(dt);
-
   if(state.autoOrbit)state.targetTheta+=dt*0.08;
   const ease=Math.min(1,dt*5.0);
   state.r+=(state.targetR-state.r)*ease; state.theta+=(state.targetTheta-state.theta)*ease; state.phi+=(state.targetPhi-state.phi)*ease;
@@ -1748,22 +1694,26 @@ function loop(now) {
 
   if(layerOn("train") || layerOn("rail"))updateTrains(t);
   if(layerOn("cars"))updateTraffic(t);
-  if(state.frameIdx % 2 === 0) updateTrainHover();
+  if(!IS_MOBILE && state.frameIdx % 2 === 0) updateTrainHover();
 
-  // 歩行者（ズームインで大量表示・スライダー連動）
+  // ★ 歩行者: カメラ注視点が 800m 以上動いたら即その街の歩道へ再配置！
   const hOn = layerOn("human") && state.crowdMul > 0.01;
   const showL1 = hOn && state.r <= CROWD_SHOW_R;
   const showL0 = hOn && state.r <= IK_SHOW_R;
+  if (showL1 && crowdSegsAll.length && Math.hypot(state.tx - state.crowdFocusX, state.tz - state.crowdFocusZ) > 80) {
+    recenterCrowdAround(state.tx, state.tz);
+  }
   if (crowdMesh) {
     crowdMesh.visible = showL1;
     if (showL1 && state.humanL1Mat) {
-      state.humanL1Mat.uniforms.uAlpha.value = Math.max(0, Math.min(1, (CROWD_SHOW_R - state.r) / 48));
-      const targetCnt = Math.min(crowdMaxCount, Math.floor(crowdMaxCount * (state.crowdMul / 2.5) * (0.45 + 0.55 * (1 - smoothstep(45, CROWD_SHOW_R, state.r)))));
+      state.humanL1Mat.uniforms.uAlpha.value = Math.max(0, Math.min(1, (CROWD_SHOW_R - state.r) / 50));
+      state.humanL1Mat.uniforms.uCamR.value = state.r;
+      const targetCnt = Math.min(crowdMaxCount, Math.floor(crowdMaxCount * (state.crowdMul / 1.5)));
       crowdMesh.count = Math.max(0, targetCnt);
     }
   }
   l0Rigs.forEach((r) => r.root.visible = showL0); plazaGrid.visible = showL0; if (showL0) updateL0(t);
-  const srcTag = state.footSource === "footways" ? "FOOT" : "RD";
+  const srcTag = state.footSource === "footways" ? "FOOT+RD" : "RD";
   setSt(elStHum, showL0 ? `L0 IK + ${crowdMesh?.count||0}(${srcTag})` : (showL1 ? `L1 ${crowdMesh?.count||0}(${srcTag})` : `ZOOM <${Math.round(CROWD_SHOW_R*10)}M`), showL1 ? "m-ok" : "m-dim");
 
   if (state.trafficEntries.length && state.frameIdx % 12 === 0) {
