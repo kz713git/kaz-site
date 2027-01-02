@@ -1039,18 +1039,19 @@ async function tryLoadExternalData() {
     setProg(100);
     return;
   }
-  const [tt, odpt, lite12, roads12, foot25, bldg35] = await Promise.all([
+  const [tt, odpt, lite12, roads12, foot25, bldg12] = await Promise.all([
     safeFetch("./data/oedo_e27_timetable.json"),
     safeFetch("./data/odpt_timetables_lite.json"),
     safeFetch("./data/tokyo_rail_imperial_12km_lite.json"),
     safeFetch("./data/roads_imperial_12km_lite.json"),
     safeFetch("./data/foot_imperial_2500_lite.json"),
-    safeFetch("./data/bldg_imperial_3500_lite.json")
+    safeFetch("./data/bldg_imperial_12km_circle_lite.json")
   ]);
   const lite  = lite12  || await safeFetch("./data/tokyo_rail_imperial_10km_lite.json");
   const roads = roads12 || await safeFetch("./data/roads_imperial_10km_lite.json");
   const foot  = foot25  || await safeFetch("./data/foot_imperial_1600_lite.json");
-  const bldg  = bldg35  || await safeFetch("./data/bldg_imperial_12km_circle_lite.json") || await safeFetch("./data/bldg_imperial_2500_lite.json");
+  const bldg = bldg12 || await safeFetch("./data/bldg_imperial_3500_lite.json") || await safeFetch("./data/bldg_imperial_2500_lite.json");
+  console.log("[load] bldg source:", bldg12 ? "12km_circle" : (bldg ? "fallback(3.5km/2.5km)" : "none"));
   if (tt) parseTimetable(tt);
   if (odpt) { odptMeta = odpt; setSt(elStOdpt, `OK ${odpt.total_timetables} TT`, "m-ok"); } else setSt(elStOdpt, "WAIT KEY (DUMMY SIM)", "m-dim");
   if (lite) buildUnifiedRailScene(lite); else setSt(elStLite, "DROP JSON TO LOAD", "m-warn");
